@@ -201,3 +201,85 @@ export function getWelcomeEmailTemplate(data: {
   `.trim()
 }
 
+export function getTopupEmailTemplate(data: {
+  recipientEmail: string
+  mobileNumber: string
+  operatorName?: string
+  countryCode?: string
+  amount: number
+  transactionId?: string
+  transactionDate?: string
+  productName?: string
+}) {
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your Mobile Topup Receipt</title>
+</head>
+<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+  <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
+    <h1 style="color: white; margin: 0; font-size: 24px;">Mobile Topup Confirmation</h1>
+  </div>
+  
+  <div style="background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; border: 1px solid #e0e0e0; border-top: none;">
+    <p style="font-size: 16px; margin-bottom: 20px;">
+      Hello,
+    </p>
+
+    <p style="font-size: 16px; margin-bottom: 20px;">
+      Your mobile topup has been processed successfully.
+    </p>
+
+    <div style="background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border: 2px solid #667eea;">
+      <h2 style="color: #667eea; margin-top: 0; font-size: 18px;">Topup Details</h2>
+      <p style="margin: 8px 0;">
+        <strong>Mobile Number:</strong><br>
+        ${data.mobileNumber}
+      </p>
+      ${data.operatorName || data.countryCode ? `
+      <p style="margin: 8px 0;">
+        <strong>Operator:</strong><br>
+        ${data.operatorName || ''} ${data.countryCode ? `(${data.countryCode})` : ''}
+      </p>
+      ` : ''}
+      ${data.productName ? `
+      <p style="margin: 8px 0;">
+        <strong>Product:</strong><br>
+        ${data.productName}
+      </p>
+      ` : ''}
+      <p style="margin: 8px 0;">
+        <strong>Amount:</strong><br>
+        $${data.amount.toFixed(2)}
+      </p>
+      ${data.transactionId ? `
+      <p style="margin: 8px 0;">
+        <strong>Transaction ID:</strong><br>
+        ${data.transactionId}
+      </p>
+      ` : ''}
+      ${data.transactionDate ? `
+      <p style="margin: 8px 0;">
+        <strong>Transaction Date:</strong><br>
+        ${new Date(data.transactionDate).toLocaleString()}
+      </p>
+      ` : ''}
+    </div>
+
+    <p style="font-size: 14px; color: #666; margin-top: 30px;">
+      Thank you for using Tillmate Marketplace for your mobile topup.<br>
+      If you have any questions, please contact our support team.
+    </p>
+  </div>
+  
+  <div style="text-align: center; margin-top: 20px; color: #999; font-size: 12px;">
+    <p>This is an automated message from Tillmate Marketplace. Please do not reply to this email.</p>
+  </div>
+</body>
+</html>
+  `.trim()
+}
+

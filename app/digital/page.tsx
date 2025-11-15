@@ -6,8 +6,12 @@ import GiftCardCard from '../../components/GiftCardCard'
 import SearchBar from '../../components/SearchBar'
 import SendModal from '../../components/SendModal'
 import Header from '../../components/Header'
+import TopupsTab from '../../components/TopupsTab'
+
+type TabType = 'gift-cards' | 'topups'
 
 export default function DigitalPage() {
+  const [activeTab, setActiveTab] = useState<TabType>('gift-cards')
   const [giftCards, setGiftCards] = useState<GiftCard[]>([])
   const [page, setPage] = useState(1)
   const [hasNext, setHasNext] = useState(false)
@@ -177,59 +181,94 @@ export default function DigitalPage() {
     <div className="min-h-screen bg-gray-50">
       <Header />
       <div className="container mx-auto p-4">
-        <h1 className="text-3xl font-bold mb-4">Digital Gift Cards</h1>
+        <h1 className="text-3xl font-bold mb-6">Digital Products</h1>
         
-        <SearchBar value={query} onChange={setQuery} placeholder="Search gift cards..." />
-
-        {/* Search loading indicator - only shows in results area */}
-        {searchLoading && (
-          <div className="mt-6 flex items-center justify-center py-4">
-            <div className="flex items-center space-x-2 text-gray-600">
-              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-indigo-600"></div>
-              <span>Searching...</span>
-            </div>
-          </div>
-        )}
-
-        {/* Results area - smoothly transitions without page reload */}
-        <div className="mt-6 transition-opacity duration-200" style={{ opacity: searchLoading ? 0.5 : 1 }}>
-          {giftCards.length > 0 ? (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {giftCards.map((card) => (
-                  <GiftCardCard
-                    key={card.skuId}
-                    card={card}
-                    onBuy={() => setSelected(card)}
-                  />
-                ))}
-              </div>
-
-              {hasNext && !searchLoading && (
-                <div className="mt-8 text-center">
-                  <button
-                    onClick={loadMore}
-                    disabled={loadingMore}
-                    className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50 transition-colors"
-                  >
-                    {loadingMore ? (
-                      <span className="flex items-center justify-center">
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                        Loading...
-                      </span>
-                    ) : (
-                      'Load More'
-                    )}
-                  </button>
-                </div>
-              )}
-            </>
-          ) : !searchLoading && !initialLoading ? (
-            <div className="text-center py-10">
-              <p className="text-gray-500">No gift cards found.</p>
-            </div>
-          ) : null}
+        {/* Tab Switcher */}
+        <div className="mb-6 border-b border-gray-200">
+          <nav className="flex" aria-label="Tabs">
+            <button
+              onClick={() => setActiveTab('gift-cards')}
+              className={`flex-1 py-4 px-1 border-b-2 font-medium text-sm transition-colors text-center ${
+                activeTab === 'gift-cards'
+                  ? 'border-indigo-500 text-indigo-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              Gift Cards
+            </button>
+            <button
+              onClick={() => setActiveTab('topups')}
+              className={`flex-1 py-4 px-1 border-b-2 font-medium text-sm transition-colors text-center ${
+                activeTab === 'topups'
+                  ? 'border-indigo-500 text-indigo-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              Mobile Topups
+            </button>
+          </nav>
         </div>
+
+        {/* Tab Content */}
+        {activeTab === 'gift-cards' ? (
+          <>
+            <div className="mb-6">
+              <SearchBar value={query} onChange={setQuery} placeholder="Search gift cards..." />
+            </div>
+
+            {/* Search loading indicator - only shows in results area */}
+            {searchLoading && (
+              <div className="mt-6 flex items-center justify-center py-4">
+                <div className="flex items-center space-x-2 text-gray-600">
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-indigo-600"></div>
+                  <span>Searching...</span>
+                </div>
+              </div>
+            )}
+
+            {/* Results area - smoothly transitions without page reload */}
+            <div className="mt-6 transition-opacity duration-200" style={{ opacity: searchLoading ? 0.5 : 1 }}>
+              {giftCards.length > 0 ? (
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    {giftCards.map((card) => (
+                      <GiftCardCard
+                        key={card.skuId}
+                        card={card}
+                        onBuy={() => setSelected(card)}
+                      />
+                    ))}
+                  </div>
+
+                  {hasNext && !searchLoading && (
+                    <div className="mt-8 text-center">
+                      <button
+                        onClick={loadMore}
+                        disabled={loadingMore}
+                        className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+                      >
+                        {loadingMore ? (
+                          <span className="flex items-center justify-center">
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                            Loading...
+                          </span>
+                        ) : (
+                          'Load More'
+                        )}
+                      </button>
+                    </div>
+                  )}
+                </>
+              ) : !searchLoading && !initialLoading ? (
+                <div className="text-center py-10">
+                  <p className="text-gray-500">No gift cards found.</p>
+                </div>
+              ) : null}
+            </div>
+          </>
+        ) : (
+          <TopupsTab />
+        )}
       </div>
 
       {selected && (
