@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { verifyTokenFromRequest, verifySuperAdminTokenFromRequest } from '@/lib/auth';
 
 // Public routes that don't require authentication
 const publicRoutes = [
@@ -8,6 +8,7 @@ const publicRoutes = [
   '/merchant/register',
   '/admin/login',
   '/admin/register',
+  '/superadmin/login',
 ];
 
 // Public API routes that don't require authentication
@@ -16,6 +17,7 @@ const publicApiRoutes = [
   '/api/merchant/register',
   '/api/admin/login',
   '/api/admin/register',
+  '/api/superadmin/login',
   '/api/webhooks/stripe',
 ];
 
@@ -40,17 +42,35 @@ export async function middleware(request: NextRequest) {
   if (isPublicRoute || isPublicApiRoute) {
     // Special handling for Stripe webhook
     if (pathname.startsWith('/api/webhooks/stripe')) {
-      return NextResponse.next({
-        request: {
-          ...request,
-          body: request.body,
-        },
-      });
-    }
+    return NextResponse.next({
+      request: {
+        ...request,
+        body: request.body,
+      },
+    });
+  }
     return NextResponse.next();
   }
 
-  // For all other routes, check authentication
+  // Check if it's a super admin route
+  if (pathname.startsWith('/superadmin') || pathname.startsWith('/api/superadmin')) {
+    const superAdmin = await verifySuperAdminTokenFromRequest(request);
+    
+    if (!superAdmin) {
+      // Redirect to super admin login if not authenticated
+      if (pathname.startsWith('/api/')) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+      const loginUrl = new URL('/superadmin/login', request.url);
+      loginUrl.searchParams.set('redirect', pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+    
+    // Super admin is authenticated, allow access
+    return NextResponse.next();
+  }
+
+  // For all other routes, check merchant authentication
   const merchant = await verifyTokenFromRequest(request);
 
   if (!merchant) {

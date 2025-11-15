@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "add-test-merchant": "tsx scripts/add-test-merchant.ts"
+    "add-test-merchant": "tsx scripts/add-test-merchant.ts",
+    "add-superadmin": "tsx scripts/add-superadmin.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.10.2",

@@ -53,6 +53,56 @@ model Merchant {
   transactions Transaction[]
 }
 
+model SuperAdmin {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Category {
+  id            Int          @id @default(autoincrement())
+  name          String
+  image         String?
+  createdAt     DateTime     @default(now())
+  subcategories Subcategory[]
+  products      Product[]
+  
+  @@index([name])
+}
+
+model Subcategory {
+  id          Int      @id @default(autoincrement())
+  name        String
+  image       String?
+  categoryId  Int
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  products    Product[]
+  
+  @@index([categoryId])
+  @@index([name])
+}
+
+model Product {
+  id            Int         @id @default(autoincrement())
+  name          String
+  image         String
+  description   String
+  categoryId    Int
+  category      Category    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  subcategoryId Int
+  subcategory   Subcategory @relation(fields: [subcategoryId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  
+  @@index([categoryId])
+  @@index([subcategoryId])
+  @@index([name])
+}
+
 model Transaction {
   id                    Int       @id @default(autoincrement())
   merchantId            Int

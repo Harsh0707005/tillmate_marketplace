@@ -67,3 +67,55 @@ export async function verifyTokenFromRequest(request: { cookies: { get: (name: s
 
   return verifyToken(tokenCookie.value)
 }
+
+// Super Admin Auth Functions
+export async function createSuperAdminToken(payload: { superAdminId: number; email: string }) {
+  return new SignJWT(payload)
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuedAt()
+    .setExpirationTime('7d')
+    .sign(JWT_SECRET)
+}
+
+export async function getSuperAdminFromRequest(): Promise<{ superAdminId: number; email: string } | null> {
+  const cookieStore = cookies()
+  const token = cookieStore.get('superadmin_token')?.value
+  
+  if (!token) return null
+  
+  try {
+    const verified = await jwtVerify(token, JWT_SECRET)
+    return verified.payload as { superAdminId: number; email: string }
+  } catch {
+    return null
+  }
+}
+
+export async function setSuperAdminAuthCookie(token: string) {
+  const cookieStore = cookies()
+  cookieStore.set('superadmin_token', token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 60 * 60 * 24 * 7, // 7 days
+    path: '/',
+  })
+}
+
+export async function clearSuperAdminAuthCookie() {
+  const cookieStore = cookies()
+  cookieStore.delete('superadmin_token')
+}
+
+// Helper function for middleware to verify super admin token from request
+export async function verifySuperAdminTokenFromRequest(request: { cookies: { get: (name: string) => { value: string } | undefined } }): Promise<{ superAdminId: number; email: string } | null> {
+  const tokenCookie = request.cookies.get('superadmin_token')
+  if (!tokenCookie || !tokenCookie.value) return null
+
+  try {
+    const verified = await jwtVerify(tokenCookie.value, JWT_SECRET)
+    return verified.payload as { superAdminId: number; email: string }
+  } catch {
+    return null
+  }
+}
