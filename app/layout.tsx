@@ -2,7 +2,7 @@ import './globals.css'
 import { ReactNode } from 'react'
 
 export const metadata = {
-  title: 'PPN Marketplace',
+  title: 'Tillmate Marketplace',
   description: 'Digital gift cards marketplace',
 }
 

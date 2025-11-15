@@ -5,7 +5,7 @@ export default function Home() {
     <main className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100">
       <div className="container max-w-4xl px-4">
         <div className="text-center mb-12">
-          <h1 className="text-5xl font-bold mb-4 text-gray-900">PPN Marketplace</h1>
+          <h1 className="text-5xl font-bold mb-4 text-gray-900">Tillmate Marketplace</h1>
           <p className="text-xl text-gray-600 mb-8">Send digital gift cards to anyone, anywhere</p>
         </div>
 

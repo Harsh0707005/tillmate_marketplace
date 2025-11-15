@@ -79,7 +79,7 @@ export async function POST(request: Request) {
       return { updatedMerchant, transaction }
     })
 
-    // Call PPN Gift Card API
+    // Call Gift Card API
     try {
       const correlationId = `send-${result.transaction.id}-${Date.now()}`
       

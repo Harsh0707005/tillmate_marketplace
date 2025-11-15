@@ -10,7 +10,7 @@ const emailConfig = {
     pass: process.env.SMTP_APP_PASSWORD, // App password (not regular password)
   },
   from: process.env.SMTP_FROM || process.env.SMTP_USER, // From email address
-  fromName: process.env.SMTP_FROM_NAME || 'PPN Marketplace',
+  fromName: process.env.SMTP_FROM_NAME || 'Tillmate Marketplace',
 }
 
 // Create reusable transporter
@@ -136,13 +136,13 @@ export function getGiftCardEmailTemplate(data: {
     `}
     
     <p style="font-size: 14px; color: #666; margin-top: 30px;">
-      Thank you for using PPN Marketplace!<br>
+      Thank you for using Tillmate Marketplace!<br>
       If you have any questions, please contact our support team.
     </p>
   </div>
   
   <div style="text-align: center; margin-top: 20px; color: #999; font-size: 12px;">
-    <p>This is an automated message from PPN Marketplace. Please do not reply to this email.</p>
+    <p>This is an automated message from Tillmate Marketplace. Please do not reply to this email.</p>
   </div>
 </body>
 </html>
@@ -159,18 +159,18 @@ export function getWelcomeEmailTemplate(data: {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Welcome to PPN Marketplace</title>
+  <title>Welcome to Tillmate Marketplace</title>
 </head>
 <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
   <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
-    <h1 style="color: white; margin: 0; font-size: 28px;">Welcome to PPN Marketplace!</h1>
+    <h1 style="color: white; margin: 0; font-size: 28px;">Welcome to Tillmate Marketplace!</h1>
   </div>
   
   <div style="background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; border: 1px solid #e0e0e0; border-top: none;">
     <p style="font-size: 16px; margin-bottom: 20px;">Hi ${data.name},</p>
     
     <p style="font-size: 16px; margin-bottom: 20px;">
-      Thank you for joining PPN Marketplace! We're excited to have you on board.
+      Thank you for joining Tillmate Marketplace! We're excited to have you on board.
     </p>
     
     <div style="background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border: 2px solid #667eea;">
@@ -189,12 +189,12 @@ export function getWelcomeEmailTemplate(data: {
     
     <p style="font-size: 16px; margin-top: 30px;">
       Best regards,<br>
-      The PPN Marketplace Team
+      The Tillmate Marketplace Team
     </p>
   </div>
   
   <div style="text-align: center; margin-top: 20px; color: #999; font-size: 12px;">
-    <p>This is an automated message from PPN Marketplace. Please do not reply to this email.</p>
+    <p>This is an automated message from Tillmate Marketplace. Please do not reply to this email.</p>
   </div>
 </body>
 </html>

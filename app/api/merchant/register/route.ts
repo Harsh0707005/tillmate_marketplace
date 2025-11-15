@@ -50,7 +50,7 @@ export async function POST(request: Request) {
 
       await sendEmail({
         to: merchant.email,
-        subject: 'Welcome to PPN Marketplace!',
+        subject: 'Welcome to Tillmate Marketplace!',
         html: emailHtml,
       })
 
