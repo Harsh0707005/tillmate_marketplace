@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef, useCallback } from 'react'
 import { GiftCard } from '../../lib/types/giftcard'
 import GiftCardCard from '../../components/GiftCardCard'
 import SearchBar from '../../components/SearchBar'
@@ -11,12 +11,14 @@ export default function DigitalPage() {
   const [giftCards, setGiftCards] = useState<GiftCard[]>([])
   const [page, setPage] = useState(1)
   const [hasNext, setHasNext] = useState(false)
-  const [loading, setLoading] = useState(true)
+  const [initialLoading, setInitialLoading] = useState(true)
+  const [searchLoading, setSearchLoading] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<GiftCard | null>(null)
   const [isPageEnabled, setIsPageEnabled] = useState(true)
   const debounceRef = useRef<number | null>(null)
+  const abortControllerRef = useRef<AbortController | null>(null)
 
   const perPage = 20
 
@@ -32,69 +34,125 @@ export default function DigitalPage() {
       } catch (error) {
         console.error('Error checking page status:', error)
       } finally {
-        setLoading(false)
+        setInitialLoading(false)
       }
     }
     
     checkPageStatus()
   }, [])
 
-  useEffect(() => {
-    if (!isPageEnabled) {
-      setLoading(false)
-      return
+  // Fetch page function - uses AbortController to cancel in-flight requests
+  const fetchPage = useCallback(async (p: number, q: string, isSearch: boolean = false) => {
+    // Cancel any previous request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort()
     }
-    // initial load
-    fetchPage(1, '')
-  }, [isPageEnabled])
 
-  useEffect(() => {
-    if (debounceRef.current) window.clearTimeout(debounceRef.current)
-    debounceRef.current = window.setTimeout(() => {
-      setPage(1)
-      fetchPage(1, query)
-    }, 500)
-    return () => {
-      if (debounceRef.current) window.clearTimeout(debounceRef.current)
-    }
-  }, [query])
+    // Create new AbortController for this request
+    const abortController = new AbortController()
+    abortControllerRef.current = abortController
 
-  async function fetchPage(p: number, q: string) {
     try {
-      if (p === 1) setLoading(true)
-      else setLoadingMore(true)
+      // Set appropriate loading state
+      if (p === 1) {
+        if (isSearch) {
+          setSearchLoading(true)
+        } else {
+          setInitialLoading(true)
+        }
+      } else {
+        setLoadingMore(true)
+      }
 
       const url = q
         ? `/api/giftcards/search?q=${encodeURIComponent(q)}&page=${p}&limit=${perPage}`
         : `/api/giftcards?page=${p}&limit=${perPage}`
 
-      const res = await fetch(url)
+      const res = await fetch(url, { signal: abortController.signal })
+      
       if (!res.ok) throw new Error('API error')
       const data = await res.json()
 
-      if (p === 1) setGiftCards(data.payLoad || [])
-      else setGiftCards((prev) => [...prev, ...(data.payLoad || [])])
+      // Only update state if request wasn't aborted
+      if (!abortController.signal.aborted) {
+        if (p === 1) {
+          setGiftCards(data.payLoad || [])
+        } else {
+          setGiftCards((prev) => [...prev, ...(data.payLoad || [])])
+        }
 
-      setHasNext(!!data.pagination?.hasNextPage)
-      setPage(p)
-    } catch (err) {
-      console.error(err)
-      // toast fallback could be added
+        setHasNext(!!data.pagination?.hasNextPage)
+        setPage(p)
+      }
+    } catch (err: any) {
+      // Ignore abort errors
+      if (err.name === 'AbortError') {
+        return
+      }
+      console.error('Fetch error:', err)
     } finally {
-      setLoading(false)
-      setLoadingMore(false)
+      // Only clear loading if request wasn't aborted
+      if (!abortController.signal.aborted) {
+        if (p === 1) {
+          setInitialLoading(false)
+          setSearchLoading(false)
+        } else {
+          setLoadingMore(false)
+        }
+      }
     }
-  }
+  }, [perPage])
 
-  const loadMore = () => {
-    fetchPage(page + 1, query)
-  }
+  // Initial load - only runs once when page is enabled
+  useEffect(() => {
+    if (!isPageEnabled || initialLoading) return
+    
+    // Initial load without search
+    fetchPage(1, '', false)
+  }, [isPageEnabled, initialLoading, fetchPage])
 
-  if (loading) {
+  // Search effect - debounced, only updates results area
+  useEffect(() => {
+    // Skip initial render when query is empty and we haven't loaded yet
+    if (initialLoading) return
+
+    // Cancel any pending requests
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort()
+    }
+
+    // Clear existing debounce
+    if (debounceRef.current) {
+      window.clearTimeout(debounceRef.current)
+    }
+
+    // Debounce search
+    debounceRef.current = window.setTimeout(() => {
+      setPage(1)
+      fetchPage(1, query, true)
+    }, 300) // Reduced debounce time for better UX
+
+    return () => {
+      if (debounceRef.current) {
+        window.clearTimeout(debounceRef.current)
+      }
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort()
+      }
+    }
+  }, [query, initialLoading, fetchPage])
+
+  const loadMore = useCallback(() => {
+    fetchPage(page + 1, query, false)
+  }, [page, query, fetchPage])
+
+  // Initial loading state - only show full page loader on first load
+  if (initialLoading && giftCards.length === 0) {
     return (
       <div className="min-h-screen bg-gray-50">
         <Header />
         <div className="container mx-auto p-4">
+          <h1 className="text-3xl font-bold mb-4">Digital Gift Cards</h1>
           <div className="text-center py-10">Loading...</div>
         </div>
       </div>
@@ -123,16 +181,21 @@ export default function DigitalPage() {
         
         <SearchBar value={query} onChange={setQuery} placeholder="Search gift cards..." />
 
-        {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mt-6">
-            {[...Array(4)].map((_, i) => (
-              <div key={i} className="bg-white rounded-lg shadow-md p-4 animate-pulse h-48"></div>
-            ))}
+        {/* Search loading indicator - only shows in results area */}
+        {searchLoading && (
+          <div className="mt-6 flex items-center justify-center py-4">
+            <div className="flex items-center space-x-2 text-gray-600">
+              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-indigo-600"></div>
+              <span>Searching...</span>
+            </div>
           </div>
-        ) : (
-          <>
-            {giftCards.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mt-6">
+        )}
+
+        {/* Results area - smoothly transitions without page reload */}
+        <div className="mt-6 transition-opacity duration-200" style={{ opacity: searchLoading ? 0.5 : 1 }}>
+          {giftCards.length > 0 ? (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {giftCards.map((card) => (
                   <GiftCardCard
                     key={card.skuId}
@@ -141,25 +204,32 @@ export default function DigitalPage() {
                   />
                 ))}
               </div>
-            ) : (
-              <div className="text-center py-10">
-                <p className="text-gray-500">No gift cards found.</p>
-              </div>
-            )}
 
-            {hasNext && (
-              <div className="mt-8 text-center">
-                <button
-                  onClick={loadMore}
-                  disabled={loadingMore}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
-                >
-                  {loadingMore ? 'Loading...' : 'Load More'}
-                </button>
-              </div>
-            )}
-          </>
-        )}
+              {hasNext && !searchLoading && (
+                <div className="mt-8 text-center">
+                  <button
+                    onClick={loadMore}
+                    disabled={loadingMore}
+                    className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+                  >
+                    {loadingMore ? (
+                      <span className="flex items-center justify-center">
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                        Loading...
+                      </span>
+                    ) : (
+                      'Load More'
+                    )}
+                  </button>
+                </div>
+              )}
+            </>
+          ) : !searchLoading && !initialLoading ? (
+            <div className="text-center py-10">
+              <p className="text-gray-500">No gift cards found.</p>
+            </div>
+          ) : null}
+        </div>
       </div>
 
       {selected && (
