@@ -58,3 +58,12 @@ export async function clearAuthCookie() {
   const cookieStore = cookies()
   cookieStore.delete('merchant_token')
 }
+
+// Helper function for middleware to verify token from request cookies
+// This works with NextRequest from Next.js middleware
+export async function verifyTokenFromRequest(request: { cookies: { get: (name: string) => { value: string } | undefined } }): Promise<{ merchantId: number; email: string } | null> {
+  const tokenCookie = request.cookies.get('merchant_token')
+  if (!tokenCookie || !tokenCookie.value) return null
+
+  return verifyToken(tokenCookie.value)
+}

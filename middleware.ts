@@ -1,26 +1,67 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { verifyTokenFromRequest } from '@/lib/auth';
+
+// Public routes that don't require authentication
+const publicRoutes = [
+  '/merchant/login',
+  '/merchant/register',
+  '/admin/login',
+  '/admin/register',
+];
+
+// Public API routes that don't require authentication
+const publicApiRoutes = [
+  '/api/merchant/login',
+  '/api/merchant/register',
+  '/api/admin/login',
+  '/api/admin/register',
+  '/api/webhooks/stripe',
+];
 
 // This function can be marked `async` if using `await` inside
-export function middleware(request: NextRequest) {
-  // Skip middleware for non-API routes
-  if (!request.nextUrl.pathname.startsWith('/api/')) {
+export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  // Allow static files and Next.js internals
+  if (
+    pathname.startsWith('/_next/') ||
+    pathname.startsWith('/favicon.ico') ||
+    pathname.startsWith('/api/_next/')
+  ) {
     return NextResponse.next();
   }
 
-  // Handle Stripe webhook
-  if (request.nextUrl.pathname.startsWith('/api/webhooks/stripe')) {
-    // We'll handle the webhook in the API route with raw body
-    return NextResponse.next({
-      request: {
-        ...request,
-        // This ensures the body is available as a stream
-        body: request.body,
-      },
-    });
+  // Check if it's a public route
+  const isPublicRoute = publicRoutes.some(route => pathname === route || pathname.startsWith(route + '/'));
+  const isPublicApiRoute = publicApiRoutes.some(route => pathname === route || pathname.startsWith(route + '/'));
+
+  // If it's a public route, allow access
+  if (isPublicRoute || isPublicApiRoute) {
+    // Special handling for Stripe webhook
+    if (pathname.startsWith('/api/webhooks/stripe')) {
+      return NextResponse.next({
+        request: {
+          ...request,
+          body: request.body,
+        },
+      });
+    }
+    return NextResponse.next();
   }
 
-  // Continue with the request for other API routes
+  // For all other routes, check authentication
+  const merchant = await verifyTokenFromRequest(request);
+
+  if (!merchant) {
+    // Redirect to merchant login if not authenticated
+    const loginUrl = new URL('/merchant/login', request.url);
+    // Add the original URL as a redirect parameter so we can redirect back after login
+    loginUrl.searchParams.set('redirect', pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  // User is authenticated, allow access
   return NextResponse.next();
 }
 

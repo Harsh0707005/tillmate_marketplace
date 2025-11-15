@@ -1,11 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 
 export default function MerchantLoginPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -26,7 +27,9 @@ export default function MerchantLoginPage() {
       const data = await res.json()
 
       if (res.ok) {
-        router.push('/merchant/wallet')
+        // Redirect to the original page if provided, otherwise go to wallet
+        const redirectTo = searchParams.get('redirect') || '/merchant/wallet'
+        router.push(redirectTo)
       } else {
         setError(data.error || 'Login failed')
       }
