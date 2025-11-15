@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Toggle {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  label       String?
+  description String?
+  enabled     Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Setting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("Setting")
+}
+
+model GiftCardOrder {
+  // Use Stripe PaymentIntent ID as primary key to correlate easily
+  id             String   @id
+  clientSecret   String?
+  skuId          Int
+  amount         Decimal  @db.Decimal(10, 2)
+  currency       String
+  correlationId  String
+  status         String   // pending | ordering | succeeded | failed
+  response       Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Merchant {
+  id           Int           @id @default(autoincrement())
+  name         String
+  email        String        @unique
+  password     String
+  wallet       Float         @default(0)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  transactions Transaction[]
+}
+
+model Transaction {
+  id            Int      @id @default(autoincrement())
+  giftCardId    Int?
+  giftCardName  String?
+  amount        Float
+  type          String   // "Top-Up" or "Send"
+  merchantId    Int
+  merchant      Merchant @relation(fields: [merchantId], references: [id])
+  recipient     String?  // email of gift card recipient
+  createdAt     DateTime @default(now())
+}
