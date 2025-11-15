@@ -23,6 +23,7 @@ export default function DigitalPage() {
   const [isPageEnabled, setIsPageEnabled] = useState(true)
   const debounceRef = useRef<number | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
+  const observerTarget = useRef<HTMLDivElement | null>(null)
 
   const perPage = 20
 
@@ -147,8 +148,39 @@ export default function DigitalPage() {
   }, [query, initialLoading, fetchPage])
 
   const loadMore = useCallback(() => {
-    fetchPage(page + 1, query, false)
-  }, [page, query, fetchPage])
+    if (!loadingMore && hasNext && !searchLoading) {
+      fetchPage(page + 1, query, false)
+    }
+  }, [page, query, fetchPage, loadingMore, hasNext, searchLoading])
+
+  // Infinite scroll observer
+  useEffect(() => {
+    if (activeTab !== 'gift-cards') return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasNext && !loadingMore && !searchLoading && !initialLoading) {
+          loadMore()
+        }
+      },
+      {
+        root: null,
+        rootMargin: '100px', // Start loading 100px before reaching the bottom
+        threshold: 0.1,
+      }
+    )
+
+    const currentTarget = observerTarget.current
+    if (currentTarget) {
+      observer.observe(currentTarget)
+    }
+
+    return () => {
+      if (currentTarget) {
+        observer.unobserve(currentTarget)
+      }
+    }
+  }, [hasNext, loadingMore, searchLoading, initialLoading, loadMore, activeTab])
 
   // Initial loading state - only show full page loader on first load
   if (initialLoading && giftCards.length === 0) {
@@ -240,22 +272,15 @@ export default function DigitalPage() {
                     ))}
                   </div>
 
+                  {/* Infinite scroll sentinel */}
                   {hasNext && !searchLoading && (
-                    <div className="mt-8 text-center">
-                      <button
-                        onClick={loadMore}
-                        disabled={loadingMore}
-                        className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50 transition-colors"
-                      >
-                        {loadingMore ? (
-                          <span className="flex items-center justify-center">
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                            Loading...
-                          </span>
-                        ) : (
-                          'Load More'
-                        )}
-                      </button>
+                    <div ref={observerTarget} className="mt-8 py-4">
+                      {loadingMore && (
+                        <div className="flex items-center justify-center">
+                          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+                          <span className="ml-3 text-gray-600">Loading more...</span>
+                        </div>
+                      )}
                     </div>
                   )}
                 </>
