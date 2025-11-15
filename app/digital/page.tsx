@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { GiftCard } from '../../lib/types/giftcard'
 import GiftCardCard from '../../components/GiftCardCard'
+import GiftCardSkeleton from '../../components/GiftCardSkeleton'
 import SearchBar from '../../components/SearchBar'
 import SendModal from '../../components/SendModal'
 import Header from '../../components/Header'
@@ -46,7 +47,6 @@ export default function DigitalPage() {
     checkPageStatus()
   }, [])
 
-  // Fetch page function - uses AbortController to cancel in-flight requests
   const fetchPage = useCallback(async (p: number, q: string, isSearch: boolean = false) => {
     // Cancel any previous request
     if (abortControllerRef.current) {
@@ -78,32 +78,22 @@ export default function DigitalPage() {
       if (!res.ok) throw new Error('API error')
       const data = await res.json()
 
-      // Only update state if request wasn't aborted
-      if (!abortController.signal.aborted) {
-        if (p === 1) {
-          setGiftCards(data.payLoad || [])
-        } else {
-          setGiftCards((prev) => [...prev, ...(data.payLoad || [])])
-        }
+      if (p === 1) {
+        setGiftCards(data.payLoad || [])
+      } else {
+        setGiftCards((prev) => [...prev, ...(data.payLoad || [])])
+      }
 
-        setHasNext(!!data.pagination?.hasNextPage)
-        setPage(p)
-      }
+      setHasNext(!!data.pagination?.hasNextPage)
+      setPage(p)
     } catch (err: any) {
-      // Ignore abort errors
-      if (err.name === 'AbortError') {
-        return
-      }
       console.error('Fetch error:', err)
     } finally {
-      // Only clear loading if request wasn't aborted
-      if (!abortController.signal.aborted) {
-        if (p === 1) {
-          setInitialLoading(false)
-          setSearchLoading(false)
-        } else {
-          setLoadingMore(false)
-        }
+      if (p === 1) {
+        setInitialLoading(false)
+        setSearchLoading(false)
+      } else {
+        setLoadingMore(false)
       }
     }
   }, [perPage])
@@ -182,14 +172,40 @@ export default function DigitalPage() {
     }
   }, [hasNext, loadingMore, searchLoading, initialLoading, loadMore, activeTab])
 
-  // Initial loading state - only show full page loader on first load
+  // Initial loading state - show skeleton loaders
   if (initialLoading && giftCards.length === 0) {
     return (
       <div className="min-h-screen bg-gray-50">
         <Header />
         <div className="container mx-auto p-4">
-          <h1 className="text-3xl font-bold mb-4">Digital Gift Cards</h1>
-          <div className="text-center py-10">Loading...</div>
+          <h1 className="text-3xl font-bold mb-6">Digital Products</h1>
+          
+          {/* Tab Switcher */}
+          <div className="mb-6 border-b border-gray-200">
+            <nav className="flex" aria-label="Tabs">
+              <button
+                className="flex-1 py-4 px-1 border-b-2 border-indigo-500 text-indigo-600 font-medium text-sm text-center"
+              >
+                Gift Cards
+              </button>
+              <button
+                className="flex-1 py-4 px-1 border-b-2 border-transparent text-gray-500 font-medium text-sm text-center"
+              >
+                Mobile Topups
+              </button>
+            </nav>
+          </div>
+
+          <div className="mb-6">
+            <SearchBar value="" onChange={() => {}} placeholder="Search gift cards..." />
+          </div>
+
+          {/* Skeleton grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mt-6">
+            {[...Array(8)].map((_, i) => (
+              <GiftCardSkeleton key={i} />
+            ))}
+          </div>
         </div>
       </div>
     )
@@ -248,19 +264,16 @@ export default function DigitalPage() {
               <SearchBar value={query} onChange={setQuery} placeholder="Search gift cards..." />
             </div>
 
-            {/* Search loading indicator - only shows in results area */}
-            {searchLoading && (
-              <div className="mt-6 flex items-center justify-center py-4">
-                <div className="flex items-center space-x-2 text-gray-600">
-                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-indigo-600"></div>
-                  <span>Searching...</span>
-                </div>
-              </div>
-            )}
-
             {/* Results area - smoothly transitions without page reload */}
             <div className="mt-6 transition-opacity duration-200" style={{ opacity: searchLoading ? 0.5 : 1 }}>
-              {giftCards.length > 0 ? (
+              {searchLoading && giftCards.length === 0 ? (
+                // Show skeletons when searching and no results yet
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                  {[...Array(8)].map((_, i) => (
+                    <GiftCardSkeleton key={i} />
+                  ))}
+                </div>
+              ) : giftCards.length > 0 ? (
                 <>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                     {giftCards.map((card) => (
