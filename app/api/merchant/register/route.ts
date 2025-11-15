@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { hashPassword, createToken, setAuthCookie } from '@/lib/auth'
+import { sendEmail, getWelcomeEmailTemplate } from '@/lib/email'
 
 export async function POST(request: Request) {
   try {
@@ -39,6 +40,25 @@ export async function POST(request: Request) {
     // Create token
     const token = await createToken({ merchantId: merchant.id, email: merchant.email })
     await setAuthCookie(token)
+
+    // Send welcome email (non-blocking)
+    try {
+      const emailHtml = getWelcomeEmailTemplate({
+        name: merchant.name,
+        email: merchant.email,
+      })
+
+      await sendEmail({
+        to: merchant.email,
+        subject: 'Welcome to PPN Marketplace!',
+        html: emailHtml,
+      })
+
+      console.log('Welcome email sent successfully to:', merchant.email)
+    } catch (emailError: any) {
+      // Log email error but don't fail the registration
+      console.error('Failed to send welcome email:', emailError)
+    }
 
     return NextResponse.json({
       success: true,

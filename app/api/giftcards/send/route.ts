@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { getMerchantFromRequest } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { placeGiftCardOrder } from '@/lib/valuetopup'
+import { placeGiftCardOrder, fetchGiftCardByTransactionId } from '@/lib/valuetopup'
+import { sendEmail, getGiftCardEmailTemplate } from '@/lib/email'
 
 export async function POST(request: Request) {
   try {
@@ -94,8 +95,51 @@ export async function POST(request: Request) {
 
       console.log('Gift card order placed:', orderRes)
 
-      // Here you could send an email to the recipient with the gift card details
-      // using the orderRes data which contains giftCardDetail with cardNumber, pin, etc.
+      // Try to fetch gift card details if transactionId is available
+      let giftCardDetails: any = null
+      const txId = orderRes?.payLoad?.transactionId
+      if (txId) {
+        try {
+          const fetchRes = await fetchGiftCardByTransactionId(txId)
+          giftCardDetails = fetchRes?.payLoad || orderRes?.payLoad
+        } catch (e) {
+          console.warn('Failed to fetch gift card details, using order response:', e)
+          giftCardDetails = orderRes?.payLoad
+        }
+      } else {
+        giftCardDetails = orderRes?.payLoad
+      }
+
+      // Extract gift card information
+      const giftCardDetail = giftCardDetails?.giftCardDetail || giftCardDetails || {}
+      const cardNumber = giftCardDetail.cardNumber || null
+      const pin = giftCardDetail.pin || (giftCardDetails?.pins?.[0]?.pinNumber || null)
+      const expirationDate = giftCardDetail.expirationDate || null
+
+      // Send email to recipient with gift card details
+      try {
+        const emailHtml = getGiftCardEmailTemplate({
+          recipientName: recipientName,
+          giftCardName: skuName || `Gift Card ${skuId}`,
+          amount: amount,
+          cardNumber: cardNumber,
+          pin: pin,
+          expirationDate: expirationDate,
+          merchantName: merchantData.name,
+        })
+
+        await sendEmail({
+          to: recipientEmail,
+          subject: `🎁 You've Received a $${amount.toFixed(2)} ${skuName} Gift Card!`,
+          html: emailHtml,
+        })
+
+        console.log('Gift card email sent successfully to:', recipientEmail)
+      } catch (emailError: any) {
+        // Log email error but don't fail the request
+        console.error('Failed to send gift card email:', emailError)
+        // Continue with the response even if email fails
+      }
 
       return NextResponse.json({
         success: true,
