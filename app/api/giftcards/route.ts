@@ -24,6 +24,7 @@ export async function GET(req: NextRequest) {
     const url = new URL(req.url)
     const page = Number(url.searchParams.get('page') || '1')
     const limit = Math.min(Number(url.searchParams.get('limit') || '20'), 100)
+    const countryCode = (url.searchParams.get('countryCode') || '').toUpperCase()
 
     if (!process.env.API_BASIC_AUTH_USERNAME || !process.env.API_BASIC_AUTH_PASSWORD) {
       console.error('Missing API credentials in environment')
@@ -36,9 +37,15 @@ export async function GET(req: NextRequest) {
     }
 
     const all = cache.data
+
+    // Optional country filter
+    const filteredByCountry = countryCode
+      ? all.filter((c: any) => (c.countryCode || '').toUpperCase() === countryCode)
+      : all
+
     const start = (page - 1) * limit
-    const paginated = all.slice(start, start + limit)
-    const total = all.length
+    const paginated = filteredByCountry.slice(start, start + limit)
+    const total = filteredByCountry.length
     const totalPages = Math.ceil(total / limit)
 
     return NextResponse.json({ responseCode: 'SUCCESS', responseMessage: 'OK', payLoad: paginated, pagination: { page, limit, totalCards: total, totalPages, hasNextPage: page < totalPages } })

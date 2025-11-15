@@ -20,6 +20,9 @@ export default function DigitalPage() {
   const [searchLoading, setSearchLoading] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
   const [query, setQuery] = useState('')
+  const [country, setCountry] = useState<string>('')
+  const [countries, setCountries] = useState<{ countryCode: string; countryName: string }[]>([])
+  const [countriesLoading, setCountriesLoading] = useState(false)
   const [selected, setSelected] = useState<GiftCard | null>(null)
   const [isPageEnabled, setIsPageEnabled] = useState(true)
   const debounceRef = useRef<number | null>(null)
@@ -27,6 +30,34 @@ export default function DigitalPage() {
   const observerTarget = useRef<HTMLDivElement | null>(null)
 
   const perPage = 20
+
+  // Load available countries
+  useEffect(() => {
+    async function fetchCountries() {
+      try {
+        setCountriesLoading(true)
+        const res = await fetch('/api/countries')
+        const data = await res.json()
+        if (res.ok && data.payLoad) {
+          // Sort countries alphabetically by country name
+          const sorted = [...data.payLoad].sort((a, b) => {
+            const nameA = (a.countryName || a.countryCode).toLowerCase()
+            const nameB = (b.countryName || b.countryCode).toLowerCase()
+            return nameA.localeCompare(nameB)
+          })
+          setCountries(sorted)
+        } else {
+          console.error('Failed to load countries', data)
+        }
+      } catch (error) {
+        console.error('Failed to load countries:', error)
+      } finally {
+        setCountriesLoading(false)
+      }
+    }
+
+    fetchCountries()
+  }, [])
 
   // Check if digital page is enabled
   useEffect(() => {
@@ -47,7 +78,7 @@ export default function DigitalPage() {
     checkPageStatus()
   }, [])
 
-  const fetchPage = useCallback(async (p: number, q: string, isSearch: boolean = false) => {
+  const fetchPage = useCallback(async (p: number, q: string, countryCode: string, isSearch: boolean = false) => {
     // Cancel any previous request
     if (abortControllerRef.current) {
       abortControllerRef.current.abort()
@@ -69,9 +100,17 @@ export default function DigitalPage() {
         setLoadingMore(true)
       }
 
+      const params = new URLSearchParams({
+        page: String(p),
+        limit: String(perPage),
+      })
+
+      if (q) params.set('q', q)
+      if (countryCode) params.set('countryCode', countryCode)
+
       const url = q
-        ? `/api/giftcards/search?q=${encodeURIComponent(q)}&page=${p}&limit=${perPage}`
-        : `/api/giftcards?page=${p}&limit=${perPage}`
+        ? `/api/giftcards/search?${params.toString()}`
+        : `/api/giftcards?${params.toString()}`
 
       const res = await fetch(url, { signal: abortController.signal })
       
@@ -102,8 +141,8 @@ export default function DigitalPage() {
   useEffect(() => {
     if (!isPageEnabled || initialLoading) return
     
-    // Initial load without search
-    fetchPage(1, '', false)
+    // Initial load without search or country filter
+    fetchPage(1, '', '', false)
   }, [isPageEnabled, initialLoading, fetchPage])
 
   // Search effect - debounced, only updates results area
@@ -124,7 +163,7 @@ export default function DigitalPage() {
     // Debounce search
     debounceRef.current = window.setTimeout(() => {
       setPage(1)
-      fetchPage(1, query, true)
+      fetchPage(1, query, country, true)
     }, 300) // Reduced debounce time for better UX
 
     return () => {
@@ -135,13 +174,13 @@ export default function DigitalPage() {
         abortControllerRef.current.abort()
       }
     }
-  }, [query, initialLoading, fetchPage])
+  }, [query, country, initialLoading, fetchPage])
 
   const loadMore = useCallback(() => {
     if (!loadingMore && hasNext && !searchLoading) {
-      fetchPage(page + 1, query, false)
+      fetchPage(page + 1, query, country, false)
     }
-  }, [page, query, fetchPage, loadingMore, hasNext, searchLoading])
+  }, [page, query, country, fetchPage, loadingMore, hasNext, searchLoading])
 
   // Infinite scroll observer
   useEffect(() => {
@@ -196,8 +235,30 @@ export default function DigitalPage() {
             </nav>
           </div>
 
-          <div className="mb-6">
-            <SearchBar value="" onChange={() => {}} placeholder="Search gift cards..." />
+          <div className="mb-6 flex flex-col md:flex-row md:items-center md:space-x-4 gap-3">
+            <div className="flex-1">
+              <SearchBar value="" onChange={() => {}} placeholder="Search gift cards..." />
+            </div>
+            <div className="w-full md:w-64">
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                  <svg
+                    className="h-5 w-5 text-gray-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 002 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
+                  </svg>
+                </div>
+                <div className="w-full pl-12 pr-10 py-3 bg-gray-200 rounded-full animate-pulse"></div>
+              </div>
+            </div>
           </div>
 
           {/* Skeleton grid */}
@@ -260,8 +321,57 @@ export default function DigitalPage() {
         {/* Tab Content */}
         {activeTab === 'gift-cards' ? (
           <>
-            <div className="mb-6">
-              <SearchBar value={query} onChange={setQuery} placeholder="Search gift cards..." />
+            <div className="mb-6 flex flex-col md:flex-row md:items-center md:space-x-4 gap-3">
+              <div className="flex-1">
+                <SearchBar value={query} onChange={setQuery} placeholder="Search gift cards..." />
+              </div>
+              <div className="w-full md:w-64">
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <svg
+                      className="h-5 w-5 text-gray-400"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 002 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
+                    </svg>
+                  </div>
+                  <select
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    className="w-full pl-12 pr-10 py-3 text-gray-900 bg-white border-2 border-gray-200 rounded-full shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 appearance-none cursor-pointer text-sm font-medium"
+                    disabled={countriesLoading}
+                  >
+                    <option value="">All Countries</option>
+                    {countries.map((c) => (
+                      <option key={c.countryCode} value={c.countryCode}>
+                        {c.countryName || c.countryCode}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
+                    <svg
+                      className="h-5 w-5 text-gray-400"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M19 9l-7 7-7-7"
+                      />
+                    </svg>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Results area - smoothly transitions without page reload */}

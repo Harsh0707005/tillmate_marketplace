@@ -345,15 +345,7 @@ export default function MerchantWalletPage() {
           )}
         </div>
 
-        {/* Link to Digital Page */}
-        <div className="mt-6 text-center">
-          <a
-            href="/digital"
-            className="inline-block px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium"
-          >
-            Go to Digital Gift Cards
-          </a>
-        </div>
+       
       </div>
     </div>
   )

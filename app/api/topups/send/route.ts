@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       )
     }
 
-    const { skuId, amount, mobile, productId, productName, email } = await request.json()
+    const { skuId, amount, mobile, productId, productName, email, countryCode } = await request.json()
 
     // Validate inputs
     if (!skuId || !amount || !mobile || !email) {
@@ -85,11 +85,15 @@ export async function POST(request: Request) {
       const transaction = await tx.transaction.create({
         data: {
           merchantId: merchant.merchantId,
-          giftCardId: productId || null,
-          giftCardName: productName || `Topup ${skuId}`,
+          type: 'MOBILE_TOPUP',
+          direction: 'DEBIT',
+          status: 'PENDING',
           amount,
-          type: 'Topup',
-          recipient: mobile,
+          productId: skuId,
+          productName: productName || `Topup ${skuId}`,
+          productCategory: 'Mobile Topup',
+          recipientPhone: mobile,
+          countryCode: countryCode || null,
         },
       })
 
@@ -140,8 +144,17 @@ export async function POST(request: Request) {
           },
         })
 
-        await (prisma as any).transaction.delete({
+        // Update transaction status to FAILED
+        await (prisma as any).transaction.update({
           where: { id: result.transaction.id },
+          data: {
+            status: 'FAILED',
+            notes: topupData.responseMessage || 'Topup failed due to invalid mobile number or amount.',
+            metadata: {
+              topupResponse: topupData,
+              error: topupData.responseMessage || 'Unknown error',
+            },
+          },
         })
 
         return NextResponse.json(
@@ -157,9 +170,24 @@ export async function POST(request: Request) {
 
       console.log('Topup successful:', topupData)
 
+      // Update transaction with success status and external transaction ID
+      const payload = topupData?.payLoad || {}
+      await (prisma as any).transaction.update({
+        where: { id: result.transaction.id },
+        data: {
+          status: 'SUCCESS',
+          correlationId: correlationId,
+          externalTransactionId: payload.transactionId?.toString() || null,
+          metadata: {
+            topupResponse: topupData,
+            topupDetail: payload.topupDetail || {},
+            product: payload.product || {},
+          },
+        },
+      })
+
       // Attempt to send confirmation email (non-blocking for main success path)
       try {
-        const payload = topupData?.payLoad || {}
         const detail = payload.topupDetail || {}
         const product = payload.product || {}
 
@@ -206,9 +234,16 @@ export async function POST(request: Request) {
         },
       })
 
-      // Delete the transaction
-      await (prisma as any).transaction.delete({
+      // Update transaction status to FAILED
+      await (prisma as any).transaction.update({
         where: { id: result.transaction.id },
+        data: {
+          status: 'FAILED',
+          notes: topupError.message || 'Topup failed',
+          metadata: {
+            error: topupError.message || 'Unknown error',
+          },
+        },
       })
 
       console.error('Topup failed:', topupError)

@@ -54,13 +54,47 @@ model Merchant {
 }
 
 model Transaction {
-  id            Int      @id @default(autoincrement())
-  giftCardId    Int?
-  giftCardName  String?
-  amount        Float
-  type          String   // "Top-Up" or "Send"
-  merchantId    Int
-  merchant      Merchant @relation(fields: [merchantId], references: [id])
-  recipient     String?  // email of gift card recipient
-  createdAt     DateTime @default(now())
+  id                    Int       @id @default(autoincrement())
+  merchantId            Int
+  merchant              Merchant  @relation(fields: [merchantId], references: [id])
+  
+  // Transaction type
+  type                  String    // WALLET_TOPUP, GIFT_CARD, MOBILE_TOPUP
+  
+  // Transaction direction
+  direction             String    // CREDIT (money in), DEBIT (money out)
+  
+  // Transaction status
+  status                String    @default("PENDING") // PENDING, SUCCESS, FAILED, REFUNDED
+  
+  // Amount
+  amount                Float
+  
+  // Product/Service details
+  productId             Int?      // SKU ID or Product ID
+  productName           String?   // Product name or service name
+  productCategory       String?   // Category (e.g., "Gift Card", "Mobile Topup")
+  countryCode           String?   // Country code for the product/service
+  
+  // Recipient/Contact info
+  recipientEmail        String?   // Email for gift cards
+  recipientPhone        String?   // Phone number for topups
+  recipientName         String?   // Name of recipient
+  
+  // External transaction tracking
+  correlationId         String?   // Unique correlation ID for external API
+  externalTransactionId String?  // Transaction ID from external API (ValueTopUp, Stripe, etc.)
+  
+  // Additional metadata
+  metadata              Json?     // Additional transaction data (API responses, etc.)
+  notes                 String?   // Any additional notes or error messages
+  
+  // Timestamps
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  
+  @@index([merchantId])
+  @@index([type])
+  @@index([status])
+  @@index([createdAt])
 }

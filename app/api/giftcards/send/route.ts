@@ -68,11 +68,15 @@ export async function POST(request: Request) {
       const transaction = await tx.transaction.create({
         data: {
           merchantId: merchant.merchantId,
-          giftCardId: skuId,
-          giftCardName: skuName || `Gift Card ${skuId}`,
+          type: 'GIFT_CARD',
+          direction: 'DEBIT',
+          status: 'PENDING',
           amount,
-          type: 'Send',
-          recipient: recipientEmail,
+          productId: skuId,
+          productName: skuName || `Gift Card ${skuId}`,
+          productCategory: 'Gift Card',
+          recipientEmail: recipientEmail,
+          recipientName: recipientName,
         },
       })
 
@@ -81,7 +85,7 @@ export async function POST(request: Request) {
 
     // Call Gift Card API
     try {
-      const correlationId = `send-${result.transaction.id}-${Date.now()}`
+      const correlationId = `GC-${result.transaction.id}-${Date.now()}`
       
       const orderRes = await placeGiftCardOrder({
         skuId,
@@ -109,6 +113,20 @@ export async function POST(request: Request) {
       } else {
         giftCardDetails = orderRes?.payLoad
       }
+
+      // Update transaction with success status and external transaction ID
+      await (prisma as any).transaction.update({
+        where: { id: result.transaction.id },
+        data: {
+          status: 'SUCCESS',
+          correlationId: correlationId,
+          externalTransactionId: txId?.toString() || null,
+          metadata: {
+            orderResponse: orderRes,
+            giftCardDetails: giftCardDetails,
+          },
+        },
+      })
 
       // Extract gift card information
       const giftCardDetail = giftCardDetails?.giftCardDetail || giftCardDetails || {}
@@ -163,9 +181,16 @@ export async function POST(request: Request) {
         },
       })
 
-      // Delete the transaction
-      await (prisma as any).transaction.delete({
+      // Update transaction status to FAILED
+      await (prisma as any).transaction.update({
         where: { id: result.transaction.id },
+        data: {
+          status: 'FAILED',
+          notes: orderError.message || 'Gift card order failed',
+          metadata: {
+            error: orderError.message || 'Unknown error',
+          },
+        },
       })
 
       console.error('Gift card order failed:', orderError)

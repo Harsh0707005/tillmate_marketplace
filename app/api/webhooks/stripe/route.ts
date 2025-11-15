@@ -67,10 +67,15 @@ export async function POST(req: Request) {
               data: {
                 merchantId,
                 amount,
-                type: 'Top-Up',
-                giftCardId: null,
-                giftCardName: null,
-                recipient: null,
+                type: 'WALLET_TOPUP',
+                direction: 'CREDIT',
+                status: 'SUCCESS',
+                externalTransactionId: session.id,
+                correlationId: session.id,
+                metadata: {
+                  stripeSessionId: session.id,
+                  paymentMethod: session.payment_method_types?.[0] || 'unknown',
+                },
               },
             });
 
@@ -110,10 +115,15 @@ export async function POST(req: Request) {
                 data: {
                   merchantId,
                   amount,
-                  type: 'Top-Up',
-                  giftCardId: null,
-                  giftCardName: null,
-                  recipient: null,
+                  type: 'WALLET_TOPUP',
+                  direction: 'CREDIT',
+                  status: 'SUCCESS',
+                  externalTransactionId: paymentIntentId,
+                  correlationId: paymentIntentId,
+                  metadata: {
+                    stripePaymentIntentId: paymentIntentId,
+                    paymentMethod: paymentIntent.payment_method_types?.[0] || 'unknown',
+                  },
                 },
               });
 

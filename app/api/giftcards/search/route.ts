@@ -27,6 +27,7 @@ export async function GET(req: NextRequest) {
     const q = (url.searchParams.get('q') || '').toLowerCase()
     const page = Number(url.searchParams.get('page') || '1')
     const limit = Math.min(Number(url.searchParams.get('limit') || '20'), 100)
+    const countryCode = (url.searchParams.get('countryCode') || '').toUpperCase()
 
     if (!process.env.API_BASIC_AUTH_USERNAME || !process.env.API_BASIC_AUTH_PASSWORD) {
       console.error('Missing API credentials in environment')
@@ -39,7 +40,17 @@ export async function GET(req: NextRequest) {
     }
 
     const all = global.__GC_CACHE__!.data
-    const filtered = all.filter((c: any) => (c.productName || '').toLowerCase().includes(q) || (c.subCategory || '').toLowerCase().includes(q))
+
+    // Optional country filter
+    const filteredByCountry = countryCode
+      ? all.filter((c: any) => (c.countryCode || '').toUpperCase() === countryCode)
+      : all
+
+    const filtered = filteredByCountry.filter(
+      (c: any) =>
+        (c.productName || '').toLowerCase().includes(q) ||
+        (c.subCategory || '').toLowerCase().includes(q)
+    )
     const start = (page - 1) * limit
     const paginated = filtered.slice(start, start + limit)
     const total = filtered.length

@@ -156,6 +156,7 @@ export default function TopupModal({ product, isOpen, onClose }: Props) {
           productId: product.productId,
           productName: product.productName,
           email,
+          countryCode: product.countryCode,
         }),
       })
 
