@@ -199,16 +199,18 @@ async function sendOrderNotificationToAdmins(order: any) {
     })
 
     // Send email to all super admins
-    await sendOrderNotificationEmail({
-      orderId: order.id,
-      merchantName: order.merchant.name,
-      merchantEmail: order.merchant.email,
-      productName: order.product.name,
-      quantity: order.quantity,
-      totalPrice: order.totalPrice,
-      orderDate,
-      superAdminEmails,
-    })
+    await sendOrderNotificationEmail(
+      {
+        orderId: order.id,
+        merchantName: order.merchant.name,
+        merchantEmail: order.merchant.email,
+        productName: order.product.name,
+        quantity: order.quantity,
+        totalPrice: order.totalPrice,
+        orderDate,
+      },
+      superAdminEmails
+    )
       .then(() => {
         console.log(`Order notification sent to ${superAdminEmails.length} super admin(s)`)
       })
