@@ -1,3 +1,5 @@
+import { getPPNConfig, getAuthHeader } from './ppn-config'
+
 type OrderRequest = {
   skuId: number
   amount: number
@@ -9,21 +11,12 @@ type OrderRequest = {
   additionalInfos?: { name: string; value: string }[]
 }
 
-const BASE_URL = 'https://sandbox.valuetopup.com'
-
-function getAuthHeader() {
-  const username = process.env.API_BASIC_AUTH_USERNAME
-  const password = process.env.API_BASIC_AUTH_PASSWORD
-  if (!username || !password) throw new Error('Missing API credentials for ValueTopUp')
-  const token = Buffer.from(`${username}:${password}`).toString('base64')
-  return `Basic ${token}`
-}
-
 export async function placeGiftCardOrder(req: OrderRequest) {
-  const res = await fetch(`${BASE_URL}/api/v2/transaction/giftcard/order`, {
+  const config = await getPPNConfig()
+  const res = await fetch(`${config.baseUrl}/api/v2/transaction/giftcard/order`, {
     method: 'POST',
     headers: {
-      'Authorization': getAuthHeader(),
+      'Authorization': getAuthHeader(config.username, config.password),
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
@@ -46,9 +39,10 @@ export async function placeGiftCardOrder(req: OrderRequest) {
 }
 
 export async function fetchGiftCardByTransactionId(id: string | number) {
-  const res = await fetch(`${BASE_URL}/api/v2/transaction/giftcard/fetch/${id}`, {
+  const config = await getPPNConfig()
+  const res = await fetch(`${config.baseUrl}/api/v2/transaction/giftcard/fetch/${id}`, {
     headers: {
-      'Authorization': getAuthHeader(),
+      'Authorization': getAuthHeader(config.username, config.password),
       'Content-Type': 'application/json',
     },
     cache: 'no-store',

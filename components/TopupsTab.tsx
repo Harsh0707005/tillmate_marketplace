@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import TopupProductCard from './TopupProductCard'
 import TopupModal from './TopupModal'
 import SearchBar from './SearchBar'
+import UnavailableMessage from './UnavailableMessage'
+import ErrorMessage from './ErrorMessage'
 
 interface TopupProduct {
   productId: number
@@ -31,14 +33,20 @@ export default function TopupsTab() {
       const res = await fetch('/api/topups/products')
       const data = await res.json()
 
-      if (res.ok && data.payLoad) {
+      if (res.ok && data.payLoad && Array.isArray(data.payLoad)) {
         setProducts(data.payLoad)
       } else {
-        setError('Failed to load topup products')
+        // Check if it's a PPN config error (503 status or specific message)
+        const errorMessage = data.responseMessage || data.error || 'Failed to load topup products'
+        if (res.status === 503 || errorMessage.includes('cannot display') || errorMessage.includes('try again later')) {
+          setError('We cannot display this at the moment, please try again later.')
+        } else {
+          setError(errorMessage)
+        }
       }
     } catch (err) {
       console.error('Fetch products error:', err)
-      setError('Failed to load topup products')
+      setError('We cannot display this at the moment, please try again later.')
     } finally {
       setLoading(false)
     }
@@ -66,16 +74,21 @@ export default function TopupsTab() {
   }
 
   if (error) {
+    const isUnavailable = error.includes('cannot display') || error.includes('try again later')
+    if (isUnavailable) {
+      return (
+        <UnavailableMessage
+          title="Topups Temporarily Unavailable"
+          message="We cannot display this at the moment, please try again later."
+          icon="phone"
+        />
+      )
+    }
     return (
-      <div className="text-center py-10">
-        <p className="text-red-600">{error}</p>
-        <button
-          onClick={fetchProducts}
-          className="mt-4 px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700"
-        >
-          Retry
-        </button>
-      </div>
+      <ErrorMessage
+        message={error}
+        onRetry={fetchProducts}
+      />
     )
   }
 

@@ -104,11 +104,17 @@ export default function SendModal({
           onClose()
         }, 2000)
       } else {
-        setError(data.error || 'Failed to send gift card')
+        // Check if it's a PPN config error
+        const errorMessage = data.error || 'Failed to send gift card'
+        if (errorMessage.includes('cannot process') || errorMessage.includes('try again later')) {
+          setError('We cannot process this at the moment, please try again later.')
+        } else {
+          setError(errorMessage)
+        }
       }
     } catch (err) {
       console.error('Send error:', err)
-      setError('Failed to send gift card')
+      setError('We cannot process this at the moment, please try again later.')
     } finally {
       setSending(false)
     }

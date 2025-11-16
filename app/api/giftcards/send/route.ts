@@ -87,15 +87,49 @@ export async function POST(request: Request) {
     try {
       const correlationId = `GC-${result.transaction.id}-${Date.now()}`
       
-      const orderRes = await placeGiftCardOrder({
+      let orderRes
+      try {
+        orderRes = await placeGiftCardOrder({
         skuId,
         amount,
         correlationId,
         transactionCurrencyCode: 'USD',
         recipient: recipientEmail,
-        firstName: recipientName.split(' ')[0] || recipientName,
-        lastName: recipientName.split(' ').slice(1).join(' ') || '',
-      })
+          firstName: recipientName.split(' ')[0] || recipientName,
+          lastName: recipientName.split(' ').slice(1).join(' ') || '',
+        })
+      } catch (ppnError: any) {
+        // Check if it's a PPN config error
+        if (ppnError.message && ppnError.message.includes('PPN configuration')) {
+          // Refund wallet if PPN config is missing
+          await (prisma as any).merchant.update({
+            where: { id: merchant.merchantId },
+            data: {
+              wallet: {
+                increment: amount,
+              },
+            },
+          })
+
+          await (prisma as any).transaction.update({
+            where: { id: result.transaction.id },
+            data: {
+              status: 'FAILED',
+              notes: 'Service temporarily unavailable',
+              metadata: {
+                error: 'PPN configuration not set up',
+              },
+            },
+          })
+
+          return NextResponse.json(
+            { error: 'We cannot process this at the moment, please try again later.' },
+            { status: 503 }
+          )
+        }
+        // Re-throw if it's a different error
+        throw ppnError
+      }
 
       console.log('Gift card order placed:', orderRes)
 

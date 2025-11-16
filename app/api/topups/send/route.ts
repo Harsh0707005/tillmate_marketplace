@@ -2,16 +2,7 @@ import { NextResponse } from 'next/server'
 import { getMerchantFromRequest } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { sendEmail, getTopupEmailTemplate } from '@/lib/email'
-
-const BASE_URL = 'https://sandbox.valuetopup.com'
-
-function getAuthHeader() {
-  const username = process.env.API_BASIC_AUTH_USERNAME
-  const password = process.env.API_BASIC_AUTH_PASSWORD
-  if (!username || !password) throw new Error('Missing API credentials')
-  const token = Buffer.from(`${username}:${password}`).toString('base64')
-  return `Basic ${token}`
-}
+import { getPPNConfig, getAuthHeader } from '@/lib/ppn-config'
 
 export async function POST(request: Request) {
   try {
@@ -103,11 +94,41 @@ export async function POST(request: Request) {
     // Call Topup API
     try {
       const correlationId = `TOP-${result.transaction.id}-${Date.now()}`
+      let config
+      try {
+        config = await getPPNConfig()
+      } catch (ppnError: any) {
+        // Refund wallet if PPN config is missing
+        await (prisma as any).merchant.update({
+          where: { id: merchant.merchantId },
+          data: {
+            wallet: {
+              increment: amount,
+            },
+          },
+        })
 
-      const topupRes = await fetch(`${BASE_URL}/api/v2/transaction/topup`, {
+        await (prisma as any).transaction.update({
+          where: { id: result.transaction.id },
+          data: {
+            status: 'FAILED',
+            notes: 'Service temporarily unavailable',
+            metadata: {
+              error: 'PPN configuration not set up',
+            },
+          },
+        })
+
+        return NextResponse.json(
+          { error: 'We cannot process this at the moment, please try again later.' },
+          { status: 503 }
+        )
+      }
+
+      const topupRes = await fetch(`${config.baseUrl}/api/v2/transaction/topup`, {
         method: 'POST',
         headers: {
-          Authorization: getAuthHeader(),
+          Authorization: getAuthHeader(config.username, config.password),
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({

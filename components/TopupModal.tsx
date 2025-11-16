@@ -65,10 +65,17 @@ export default function TopupModal({ product, isOpen, onClose }: Props) {
       if (res.ok && data.payLoad && data.payLoad.length > 0) {
         setSku(data.payLoad[0])
       } else {
-        setError('Could not load topup details')
+        // Check if it's a PPN config error
+        const errorMessage = data.responseMessage || data.error || 'Could not load topup details'
+        if (errorMessage.includes('cannot display') || errorMessage.includes('try again later')) {
+          setError('We cannot display this at the moment, please try again later.')
+        } else {
+          setError(errorMessage)
+        }
       }
     } catch (err) {
-      setError('Failed to load topup details')
+      console.error('Fetch SKU error:', err)
+      setError('We cannot display this at the moment, please try again later.')
     } finally {
       setLoading(false)
     }
@@ -169,11 +176,17 @@ export default function TopupModal({ product, isOpen, onClose }: Props) {
           window.location.reload() // Refresh to update wallet balance
         }, 2000)
       } else {
-        setError(data.error || 'Failed to send topup')
+        // Check if it's a PPN config error
+        const errorMessage = data.error || 'Failed to send topup'
+        if (errorMessage.includes('cannot process') || errorMessage.includes('try again later')) {
+          setError('We cannot process this at the moment, please try again later.')
+        } else {
+          setError(errorMessage)
+        }
       }
     } catch (err) {
       console.error('Send error:', err)
-      setError('Failed to send topup')
+      setError('We cannot process this at the moment, please try again later.')
     } finally {
       setSending(false)
     }

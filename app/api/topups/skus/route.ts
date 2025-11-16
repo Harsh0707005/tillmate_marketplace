@@ -1,15 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-
-const BASE_URL = 'https://sandbox.valuetopup.com'
-
-function getAuthHeader() {
-  const username = process.env.API_BASIC_AUTH_USERNAME
-  const password = process.env.API_BASIC_AUTH_PASSWORD
-  if (!username || !password) throw new Error('Missing API credentials')
-  const token = Buffer.from(`${username}:${password}`).toString('base64')
-  return `Basic ${token}`
-}
+import { getPPNConfig, getAuthHeader } from '@/lib/ppn-config'
 
 export async function GET(req: NextRequest) {
   try {
@@ -23,16 +14,10 @@ export async function GET(req: NextRequest) {
       )
     }
 
-    if (!process.env.API_BASIC_AUTH_USERNAME || !process.env.API_BASIC_AUTH_PASSWORD) {
-      return NextResponse.json(
-        { responseCode: 'ERROR', responseMessage: 'Server misconfiguration', payLoad: null },
-        { status: 500 }
-      )
-    }
-
-    const res = await fetch(`${BASE_URL}/api/v2/catalog/skus?productId=${productId}`, {
+    const config = await getPPNConfig()
+    const res = await fetch(`${config.baseUrl}/api/v2/catalog/skus?productId=${productId}`, {
       headers: {
-        Authorization: getAuthHeader(),
+        Authorization: getAuthHeader(config.username, config.password),
         'Content-Type': 'application/json',
       },
     })
@@ -51,6 +36,13 @@ export async function GET(req: NextRequest) {
     })
   } catch (error: any) {
     console.error('Topup SKUs error:', error)
+    // Check if it's a PPN config error
+    if (error.message && error.message.includes('PPN configuration')) {
+      return NextResponse.json(
+        { responseCode: 'ERROR', responseMessage: 'We cannot display this at the moment, please try again later.', payLoad: null },
+        { status: 503 }
+      )
+    }
     return NextResponse.json(
       { responseCode: 'ERROR', responseMessage: 'Failed to fetch SKUs', payLoad: null },
       { status: 500 }

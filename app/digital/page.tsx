@@ -9,6 +9,8 @@ import SendModal from '../../components/SendModal'
 import Header from '../../components/Header'
 import TopupsTab from '../../components/TopupsTab'
 import CountryDropdown from '../../components/CountryDropdown'
+import UnavailableMessage from '../../components/UnavailableMessage'
+import LoadingSpinner from '../../components/LoadingSpinner'
 
 type TabType = 'gift-cards' | 'topups'
 
@@ -29,6 +31,7 @@ export default function DigitalPage() {
   const [giftCardsEnabled, setGiftCardsEnabled] = useState(true)
   const [topupsEnabled, setTopupsEnabled] = useState(true)
   const [visibilityLoading, setVisibilityLoading] = useState(true)
+  const [ppnConfigError, setPpnConfigError] = useState(false)
   const debounceRef = useRef<number | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
   const observerTarget = useRef<HTMLDivElement | null>(null)
@@ -148,8 +151,20 @@ export default function DigitalPage() {
 
       const res = await fetch(url, { signal: abortController.signal })
       
-      if (!res.ok) throw new Error('API error')
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}))
+        // Check if it's a PPN config error
+        if (errorData.responseMessage?.includes('cannot display') || errorData.responseMessage?.includes('try again later')) {
+          throw new Error('PPN_CONFIG_ERROR')
+        }
+        throw new Error('API error')
+      }
       const data = await res.json()
+
+      // Check response for PPN config error
+      if (data.responseMessage?.includes('cannot display') || data.responseMessage?.includes('try again later')) {
+        throw new Error('PPN_CONFIG_ERROR')
+      }
 
       if (p === 1) {
         setGiftCards(data.payLoad || [])
@@ -161,6 +176,13 @@ export default function DigitalPage() {
       setPage(p)
     } catch (err: any) {
       console.error('Fetch error:', err)
+      // If it's a PPN config error, set empty array and flag the error
+      if (err.message === 'PPN_CONFIG_ERROR' || err.message?.includes('PPN')) {
+        if (p === 1) {
+          setGiftCards([])
+          setPpnConfigError(true)
+        }
+      }
     } finally {
       if (p === 1) {
         setInitialLoading(false)
@@ -206,6 +228,7 @@ export default function DigitalPage() {
     // Debounce search
     debounceRef.current = window.setTimeout(() => {
       setPage(1)
+      setPpnConfigError(false) // Reset error flag on new search
       fetchPage(1, query, country, true)
     }, 300) // Reduced debounce time for better UX
 
@@ -336,32 +359,12 @@ export default function DigitalPage() {
       <div className="min-h-screen bg-gray-50">
         <Header />
         <div className="container mx-auto p-4">
-          <div className="max-w-2xl mx-auto text-center py-16">
-            <div className="bg-white rounded-lg shadow-md p-8">
-              <svg
-                className="mx-auto h-16 w-16 text-gray-400 mb-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"
-                />
-              </svg>
-              <h1 className="text-3xl font-bold text-gray-900 mb-4">
-                Digital Products Temporarily Unavailable
-              </h1>
-              <p className="text-lg text-gray-600 mb-6">
-                We're currently updating our digital products. Please check back later.
-              </p>
-              <p className="text-sm text-gray-500">
-                Thank you for your patience!
-              </p>
-            </div>
-          </div>
+          <UnavailableMessage
+            title="Digital Products Temporarily Unavailable"
+            message="We're currently updating our digital products. Please check back later."
+            subtitle="Thank you for your patience!"
+            icon="default"
+          />
         </div>
       </div>
     )
@@ -407,46 +410,14 @@ export default function DigitalPage() {
 
         {/* Tab Content */}
         {!giftCardsEnabled && !topupsEnabled ? (
-          <div className="max-w-2xl mx-auto text-center py-16">
-            <div className="bg-white rounded-lg shadow-md p-8">
-              <svg
-                className="mx-auto h-16 w-16 text-gray-400 mb-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"
-                />
-              </svg>
-              <h2 className="text-3xl font-bold text-gray-900 mb-4">
-                Digital Products Temporarily Unavailable
-              </h2>
-              <p className="text-lg text-gray-600 mb-6">
-                We're currently updating our digital products. Please check back later.
-              </p>
-              <p className="text-sm text-gray-500">
-                Thank you for your patience!
-              </p>
-            </div>
-          </div>
+          <UnavailableMessage
+            title="Digital Products Temporarily Unavailable"
+            message="We're currently updating our digital products. Please check back later."
+            subtitle="Thank you for your patience!"
+            icon="default"
+          />
         ) : activeTab === 'gift-cards' && giftCardsEnabled ? (
           <>
-            <div className="mb-6 flex flex-col md:flex-row md:items-center md:space-x-4 gap-3">
-              <div className="flex-1">
-        <SearchBar value={query} onChange={setQuery} placeholder="Search gift cards..." />
-              </div>
-              <CountryDropdown
-                countries={countries}
-                selectedCountry={country}
-                onSelect={setCountry}
-                loading={countriesLoading}
-              />
-            </div>
-
             {/* Results area - smoothly transitions without page reload */}
             <div className="mt-6 transition-opacity duration-200" style={{ opacity: searchLoading ? 0.5 : 1 }}>
               {searchLoading && giftCards.length === 0 ? (
@@ -481,41 +452,29 @@ export default function DigitalPage() {
                   )}
                 </>
               ) : !searchLoading && !initialLoading ? (
-              <div className="text-center py-10">
-                <p className="text-gray-500">No gift cards found.</p>
-              </div>
+              ppnConfigError ? (
+                <UnavailableMessage
+                  title="Gift Cards Temporarily Unavailable"
+                  message="We cannot display this at the moment, please try again later."
+                  icon="card"
+                />
+              ) : (
+                <div className="text-center py-10">
+                  <p className="text-gray-500">No gift cards found.</p>
+                </div>
+              )
               ) : null}
               </div>
           </>
         ) : activeTab === 'topups' && topupsEnabled ? (
           <TopupsTab />
         ) : (
-          <div className="max-w-2xl mx-auto text-center py-16">
-            <div className="bg-white rounded-lg shadow-md p-8">
-              <svg
-                className="mx-auto h-16 w-16 text-gray-400 mb-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"
-                />
-              </svg>
-              <h2 className="text-3xl font-bold text-gray-900 mb-4">
-                {activeTab === 'gift-cards' ? 'Gift Cards' : 'Mobile Topups'} Temporarily Unavailable
-              </h2>
-              <p className="text-lg text-gray-600 mb-6">
-                We're currently updating this feature. Please check back later.
-              </p>
-              <p className="text-sm text-gray-500">
-                Thank you for your patience!
-              </p>
-            </div>
-          </div>
+          <UnavailableMessage
+            title={`${activeTab === 'gift-cards' ? 'Gift Cards' : 'Mobile Topups'} Temporarily Unavailable`}
+            message="We're currently updating this feature. Please check back later."
+            subtitle="Thank you for your patience!"
+            icon={activeTab === 'gift-cards' ? 'card' : 'phone'}
+          />
         )}
       </div>
 
