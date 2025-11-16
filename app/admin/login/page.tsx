@@ -40,6 +40,13 @@ export default function MerchantLoginPage() {
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
       <div className="max-w-md w-full bg-white rounded-lg shadow-md p-8">
+        <div className="flex justify-center mb-6">
+          <img 
+            src="https://usetillmate.com/landlord/images/logo/tillmate.png" 
+            alt="Tillmate Marketplace" 
+            className="h-12 w-auto"
+          />
+        </div>
         <h1 className="text-2xl font-bold text-center mb-6">Merchant Login</h1>
         
         <form onSubmit={handleSubmit} className="space-y-4">

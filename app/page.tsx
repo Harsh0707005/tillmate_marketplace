@@ -8,7 +8,13 @@ export default function Home() {
       <main className="flex flex-col items-center justify-center min-h-[calc(100vh-80px)]">
       <div className="container max-w-4xl px-4">
         <div className="text-center mb-12">
-          <h1 className="text-5xl font-bold mb-4 text-gray-900">Tillmate Marketplace</h1>
+          <div className="mb-4">
+            <img 
+              src="https://usetillmate.com/landlord/images/logo/tillmate.png" 
+              alt="Tillmate Marketplace" 
+              className="h-16 w-auto mx-auto"
+            />
+          </div>
           <p className="text-xl text-gray-600 mb-8">Send digital gift cards to anyone, anywhere</p>
         </div>
 

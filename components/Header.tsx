@@ -39,7 +39,13 @@ export default function Header() {
     <header className="w-full border-b bg-white">
       <div className="container flex items-center justify-between py-4">
         <div className="flex items-center gap-6">
-          <Link href="/" className="text-xl font-semibold">Tillmate Marketplace</Link>
+          <Link href="/" className="flex items-center">
+            <img 
+              src="https://usetillmate.com/landlord/images/logo/tillmate.png" 
+              alt="Tillmate Marketplace" 
+              className="h-8 w-auto"
+            />
+          </Link>
           {walletBalance !== null && (
             <nav className="hidden md:flex items-center gap-4">
               <Link
