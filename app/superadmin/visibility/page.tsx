@@ -227,14 +227,6 @@ export default function VisibilityPage() {
               ))}
           </div>
         </div>
-
-        <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-          <p className="text-sm text-blue-800">
-            <strong>Note:</strong> When physical items are disabled, the "Browse Physical Items" link will be hidden from merchant pages. 
-            When digital items are disabled, the entire digital section will be hidden. 
-            Gift cards and mobile topups can be toggled independently within the digital section.
-          </p>
-        </div>
       </div>
     </div>
   )
