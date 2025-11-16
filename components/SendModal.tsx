@@ -98,9 +98,10 @@ export default function SendModal({
 
       if (res.ok) {
         setSuccess(true)
+        // Trigger wallet balance refresh in header
+        window.dispatchEvent(new CustomEvent('refreshWalletBalance'))
         setTimeout(() => {
           onClose()
-          window.location.reload() // Refresh to update wallet balance
         }, 2000)
       } else {
         setError(data.error || 'Failed to send gift card')

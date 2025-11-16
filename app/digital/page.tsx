@@ -26,6 +26,9 @@ export default function DigitalPage() {
   const [countriesLoading, setCountriesLoading] = useState(false)
   const [selected, setSelected] = useState<GiftCard | null>(null)
   const [isPageEnabled, setIsPageEnabled] = useState(true)
+  const [giftCardsEnabled, setGiftCardsEnabled] = useState(true)
+  const [topupsEnabled, setTopupsEnabled] = useState(true)
+  const [visibilityLoading, setVisibilityLoading] = useState(true)
   const debounceRef = useRef<number | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
   const observerTarget = useRef<HTMLDivElement | null>(null)
@@ -60,19 +63,49 @@ export default function DigitalPage() {
     fetchCountries()
   }, [])
 
-  // Check if digital page is enabled
+  // Check if digital page and sub-features are enabled
   useEffect(() => {
     async function checkPageStatus() {
       try {
-        const res = await fetch('/api/settings/digital-page')
-        if (res.ok) {
-          const data = await res.json()
+        const [digitalRes, giftCardsRes, topupsRes] = await Promise.all([
+          fetch('/api/visibility/digital_items_enabled'),
+          fetch('/api/visibility/gift_cards_enabled'),
+          fetch('/api/visibility/topups_enabled'),
+        ])
+        
+        if (digitalRes.ok) {
+          const data = await digitalRes.json()
           setIsPageEnabled(data.enabled)
+        }
+        
+        let giftCards = true
+        let topups = true
+        
+        if (giftCardsRes.ok) {
+          const data = await giftCardsRes.json()
+          giftCards = data.enabled
+          setGiftCardsEnabled(giftCards)
+        }
+        
+        if (topupsRes.ok) {
+          const data = await topupsRes.json()
+          topups = data.enabled
+          setTopupsEnabled(topups)
+        }
+        
+        // Set active tab to first available option
+        if (!giftCards && topups) {
+          setActiveTab('topups')
+        } else if (giftCards && !topups) {
+          setActiveTab('gift-cards')
+        } else if (giftCards) {
+          setActiveTab('gift-cards')
         }
       } catch (error) {
         console.error('Error checking page status:', error)
       } finally {
         setInitialLoading(false)
+        setVisibilityLoading(false)
       }
     }
     
@@ -99,7 +132,7 @@ export default function DigitalPage() {
         }
       } else {
         setLoadingMore(true)
-      }
+    }
 
       const params = new URLSearchParams({
         page: String(p),
@@ -133,23 +166,32 @@ export default function DigitalPage() {
         setInitialLoading(false)
         setSearchLoading(false)
       } else {
-        setLoadingMore(false)
-      }
+      setLoadingMore(false)
     }
+  }
   }, [perPage])
 
   // Initial load - only runs once when page is enabled
   useEffect(() => {
-    if (!isPageEnabled || initialLoading) return
+    if (visibilityLoading || !isPageEnabled || initialLoading) return
     
-    // Initial load without search or country filter
+    // Only load gift cards if they're enabled
+    if (giftCardsEnabled && activeTab === 'gift-cards') {
     fetchPage(1, '', '', false)
-  }, [isPageEnabled, initialLoading, fetchPage])
+    }
+  }, [visibilityLoading, isPageEnabled, initialLoading, fetchPage, giftCardsEnabled, activeTab])
 
   // Search effect - debounced, only updates results area
   useEffect(() => {
-    // Skip initial render when query is empty and we haven't loaded yet
-    if (initialLoading) return
+    // Skip until visibility is resolved and gift cards tab is active
+    if (
+      visibilityLoading ||
+      initialLoading ||
+      !giftCardsEnabled ||
+      activeTab !== 'gift-cards'
+    ) {
+      return
+    }
 
     // Cancel any pending requests
     if (abortControllerRef.current) {
@@ -175,17 +217,17 @@ export default function DigitalPage() {
         abortControllerRef.current.abort()
       }
     }
-  }, [query, country, initialLoading, fetchPage])
+  }, [query, country, initialLoading, fetchPage, visibilityLoading, giftCardsEnabled, activeTab])
 
   const loadMore = useCallback(() => {
     if (!loadingMore && hasNext && !searchLoading) {
       fetchPage(page + 1, query, country, false)
-    }
+  }
   }, [page, query, country, fetchPage, loadingMore, hasNext, searchLoading])
 
   // Infinite scroll observer
   useEffect(() => {
-    if (activeTab !== 'gift-cards') return
+    if (visibilityLoading || activeTab !== 'gift-cards' || !giftCardsEnabled) return
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -210,7 +252,23 @@ export default function DigitalPage() {
         observer.unobserve(currentTarget)
       }
     }
-  }, [hasNext, loadingMore, searchLoading, initialLoading, loadMore, activeTab])
+  }, [hasNext, loadingMore, searchLoading, initialLoading, loadMore, activeTab, visibilityLoading, giftCardsEnabled])
+
+  if (visibilityLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <div className="container mx-auto p-4">
+          <div className="flex items-center justify-center py-24">
+            <div className="flex flex-col items-center gap-4">
+              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-600"></div>
+              <p className="text-gray-600">Loading digital products...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   // Initial loading state - show skeleton loaders
   if (initialLoading && giftCards.length === 0) {
@@ -278,9 +336,31 @@ export default function DigitalPage() {
       <div className="min-h-screen bg-gray-50">
         <Header />
         <div className="container mx-auto p-4">
-          <div className="text-center py-10">
-            <h2 className="text-2xl font-bold mb-2">Page Unavailable</h2>
-            <p className="text-gray-600">This page is currently disabled by the administrator.</p>
+          <div className="max-w-2xl mx-auto text-center py-16">
+            <div className="bg-white rounded-lg shadow-md p-8">
+              <svg
+                className="mx-auto h-16 w-16 text-gray-400 mb-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"
+                />
+              </svg>
+              <h1 className="text-3xl font-bold text-gray-900 mb-4">
+                Digital Products Temporarily Unavailable
+              </h1>
+              <p className="text-lg text-gray-600 mb-6">
+                We're currently updating our digital products. Please check back later.
+              </p>
+              <p className="text-sm text-gray-500">
+                Thank you for your patience!
+              </p>
+            </div>
           </div>
         </div>
       </div>
@@ -294,8 +374,10 @@ export default function DigitalPage() {
         <h1 className="text-3xl font-bold mb-6">Digital Products</h1>
         
         {/* Tab Switcher */}
+        {(giftCardsEnabled || topupsEnabled) && (
         <div className="mb-6 border-b border-gray-200">
           <nav className="flex" aria-label="Tabs">
+              {giftCardsEnabled && (
             <button
               onClick={() => setActiveTab('gift-cards')}
               className={`flex-1 py-4 px-1 border-b-2 font-medium text-sm transition-colors text-center ${
@@ -306,6 +388,8 @@ export default function DigitalPage() {
             >
               Gift Cards
             </button>
+              )}
+              {topupsEnabled && (
             <button
               onClick={() => setActiveTab('topups')}
               className={`flex-1 py-4 px-1 border-b-2 font-medium text-sm transition-colors text-center ${
@@ -316,15 +400,44 @@ export default function DigitalPage() {
             >
               Mobile Topups
             </button>
+              )}
           </nav>
         </div>
+        )}
 
         {/* Tab Content */}
-        {activeTab === 'gift-cards' ? (
+        {!giftCardsEnabled && !topupsEnabled ? (
+          <div className="max-w-2xl mx-auto text-center py-16">
+            <div className="bg-white rounded-lg shadow-md p-8">
+              <svg
+                className="mx-auto h-16 w-16 text-gray-400 mb-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"
+                />
+              </svg>
+              <h2 className="text-3xl font-bold text-gray-900 mb-4">
+                Digital Products Temporarily Unavailable
+              </h2>
+              <p className="text-lg text-gray-600 mb-6">
+                We're currently updating our digital products. Please check back later.
+              </p>
+              <p className="text-sm text-gray-500">
+                Thank you for your patience!
+              </p>
+            </div>
+          </div>
+        ) : activeTab === 'gift-cards' && giftCardsEnabled ? (
           <>
             <div className="mb-6 flex flex-col md:flex-row md:items-center md:space-x-4 gap-3">
               <div className="flex-1">
-                <SearchBar value={query} onChange={setQuery} placeholder="Search gift cards..." />
+        <SearchBar value={query} onChange={setQuery} placeholder="Search gift cards..." />
               </div>
               <CountryDropdown
                 countries={countries}
@@ -341,19 +454,19 @@ export default function DigitalPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                   {[...Array(8)].map((_, i) => (
                     <GiftCardSkeleton key={i} />
-                  ))}
-                </div>
+            ))}
+          </div>
               ) : giftCards.length > 0 ? (
-                <>
+          <>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                    {giftCards.map((card) => (
-                      <GiftCardCard
-                        key={card.skuId}
-                        card={card}
-                        onBuy={() => setSelected(card)}
-                      />
-                    ))}
-                  </div>
+                {giftCards.map((card) => (
+                  <GiftCardCard
+                    key={card.skuId}
+                    card={card}
+                    onBuy={() => setSelected(card)}
+                  />
+                ))}
+              </div>
 
                   {/* Infinite scroll sentinel */}
                   {hasNext && !searchLoading && (
@@ -368,14 +481,41 @@ export default function DigitalPage() {
                   )}
                 </>
               ) : !searchLoading && !initialLoading ? (
-                <div className="text-center py-10">
-                  <p className="text-gray-500">No gift cards found.</p>
-                </div>
+              <div className="text-center py-10">
+                <p className="text-gray-500">No gift cards found.</p>
+              </div>
               ) : null}
-            </div>
+              </div>
           </>
-        ) : (
+        ) : activeTab === 'topups' && topupsEnabled ? (
           <TopupsTab />
+        ) : (
+          <div className="max-w-2xl mx-auto text-center py-16">
+            <div className="bg-white rounded-lg shadow-md p-8">
+              <svg
+                className="mx-auto h-16 w-16 text-gray-400 mb-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"
+                />
+              </svg>
+              <h2 className="text-3xl font-bold text-gray-900 mb-4">
+                {activeTab === 'gift-cards' ? 'Gift Cards' : 'Mobile Topups'} Temporarily Unavailable
+              </h2>
+              <p className="text-lg text-gray-600 mb-6">
+                We're currently updating this feature. Please check back later.
+              </p>
+              <p className="text-sm text-gray-500">
+                Thank you for your patience!
+              </p>
+            </div>
+          </div>
         )}
       </div>
 

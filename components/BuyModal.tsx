@@ -53,8 +53,11 @@ const CheckoutForm = ({
       if (error) throw error;
 
       if (paymentIntent && paymentIntent.status === 'succeeded') {
-        // Redirect to success page with payment_intent parameter
-        window.location.href = `/payment/success?payment_intent=${paymentIntent.id}&redirect_status=succeeded`;
+        // Payment succeeded - handle gracefully without page reload
+        setPaymentStatus('success')
+        // Trigger wallet balance refresh in header
+        window.dispatchEvent(new CustomEvent('refreshWalletBalance'))
+        onSuccess()
         return;
       } else {
         setMessage('Payment is being processed...');
@@ -229,8 +232,28 @@ export default function BuyModal({
                 </h3>
                 
                 {paymentStatus === 'success' ? (
-                  <div className="text-green-600 mb-4">
-                    Payment successful! Your gift card will be delivered shortly.
+                  <div className="text-green-600 mb-4 text-center">
+                    <svg
+                      className="h-12 w-12 text-green-600 mx-auto mb-2"
+                      viewBox="0 0 20 20"
+                      fill="currentColor"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.707a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 10-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+                    <p className="font-semibold">Payment successful!</p>
+                    <p className="text-sm text-gray-600 mt-1">
+                      Your gift card will be delivered shortly.
+                    </p>
+                    <button
+                      onClick={onClose}
+                      className="mt-4 px-4 py-2 bg-indigo-600 text-white rounded-md text-sm font-medium hover:bg-indigo-700"
+                    >
+                      Close
+                    </button>
                   </div>
                 ) : (
                   <>

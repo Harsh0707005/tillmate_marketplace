@@ -35,11 +35,33 @@ export default function PhysicalItemsPage() {
   const [selectedCategory, setSelectedCategory] = useState<number | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [physicalEnabled, setPhysicalEnabled] = useState(true)
+  const [checkingVisibility, setCheckingVisibility] = useState(true)
 
   useEffect(() => {
-    fetchCategories()
-    fetchProducts()
+    checkVisibility()
   }, [])
+
+  useEffect(() => {
+    if (physicalEnabled) {
+      fetchCategories()
+      fetchProducts()
+    }
+  }, [physicalEnabled])
+
+  const checkVisibility = async () => {
+    try {
+      const res = await fetch('/api/visibility/physical_items_enabled')
+      if (res.ok) {
+        const data = await res.json()
+        setPhysicalEnabled(data.enabled)
+      }
+    } catch (error) {
+      console.error('Failed to check visibility:', error)
+    } finally {
+      setCheckingVisibility(false)
+    }
+  }
 
   // Debounce search query
   useEffect(() => {
@@ -88,6 +110,55 @@ export default function PhysicalItemsPage() {
     } finally {
       setLoading(false)
     }
+  }
+
+  if (checkingVisibility) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <div className="container mx-auto px-4 py-8">
+          <div className="flex items-center justify-center py-12">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (!physicalEnabled) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <div className="container mx-auto px-4 py-8">
+          <div className="max-w-2xl mx-auto text-center py-16">
+            <div className="bg-white rounded-lg shadow-md p-8">
+              <svg
+                className="mx-auto h-16 w-16 text-gray-400 mb-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
+                />
+              </svg>
+              <h1 className="text-3xl font-bold text-gray-900 mb-4">
+                Physical Items Temporarily Unavailable
+              </h1>
+              <p className="text-lg text-gray-600 mb-6">
+                We're currently updating our physical items catalog. Please check back later.
+              </p>
+              <p className="text-sm text-gray-500">
+                Thank you for your patience!
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (

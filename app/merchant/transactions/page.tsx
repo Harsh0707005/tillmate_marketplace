@@ -59,6 +59,8 @@ export default function TransactionsPage() {
         return 'Gift Card'
       case 'MOBILE_TOPUP':
         return 'Mobile Topup'
+      case 'ORDER':
+        return 'Order'
       default:
         return type
     }

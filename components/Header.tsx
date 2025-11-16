@@ -9,6 +9,16 @@ export default function Header() {
 
   useEffect(() => {
     fetchWalletBalance()
+    
+    // Listen for wallet balance refresh events
+    const handleRefresh = () => {
+      fetchWalletBalance()
+    }
+    window.addEventListener('refreshWalletBalance', handleRefresh)
+    
+    return () => {
+      window.removeEventListener('refreshWalletBalance', handleRefresh)
+    }
   }, [])
 
   const fetchWalletBalance = async () => {

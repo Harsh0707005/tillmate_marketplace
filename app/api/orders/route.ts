@@ -71,23 +71,79 @@ export async function POST(request: Request) {
 
     const totalPrice = productPrice * parseInt(quantity)
 
-    // Create order
-    const order = await prisma.order.create({
-      data: {
-        productId: parseInt(productId),
-        merchantId: merchant.merchantId,
-        quantity: parseInt(quantity),
-        totalPrice,
-        status: 'PENDING',
-      },
-      include: {
-        product: {
-          include: {
-            category: true,
-            subcategory: true,
+    // Check if merchant has enough balance
+    const merchantData = await prisma.merchant.findUnique({
+      where: { id: merchant.merchantId },
+      select: { wallet: true },
+    })
+
+    if (!merchantData) {
+      return NextResponse.json({ error: 'Merchant not found' }, { status: 404 })
+    }
+
+    if (merchantData.wallet < totalPrice) {
+      return NextResponse.json(
+        { 
+          error: 'Insufficient wallet balance',
+          required: totalPrice,
+          current: merchantData.wallet,
+          outstanding: totalPrice - merchantData.wallet,
+        },
+        { status: 400 }
+      )
+    }
+
+    // Deduct from wallet and create order in a transaction
+    const order = await prisma.$transaction(async (tx) => {
+      // Deduct from wallet
+      await tx.merchant.update({
+        where: { id: merchant.merchantId },
+        data: {
+          wallet: {
+            decrement: totalPrice,
           },
         },
-      },
+      })
+
+      // Create order
+      const newOrder = await tx.order.create({
+        data: {
+          productId: parseInt(productId),
+          merchantId: merchant.merchantId,
+          quantity: parseInt(quantity),
+          totalPrice,
+          status: 'PENDING',
+        },
+        include: {
+          product: {
+            include: {
+              category: true,
+              subcategory: true,
+            },
+          },
+        },
+      })
+
+      // Create transaction record for the order
+      await (tx as any).transaction.create({
+        data: {
+          merchantId: merchant.merchantId,
+          amount: totalPrice,
+          type: 'ORDER',
+          direction: 'DEBIT',
+          status: 'SUCCESS',
+          productId: parseInt(productId),
+          productName: product.name,
+          productCategory: 'Physical Item',
+          correlationId: `order-${newOrder.id}`,
+          metadata: {
+            orderId: newOrder.id,
+            quantity: parseInt(quantity),
+          },
+        },
+      })
+
+      return newOrder
     })
 
     return NextResponse.json({ order }, { status: 201 })
