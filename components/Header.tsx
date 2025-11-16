@@ -52,7 +52,10 @@ export default function Header() {
             <div className="h-5 w-20 bg-gray-200 rounded animate-pulse"></div>
           ) : walletBalance !== null ? (
             <>
-              <div className="flex items-center space-x-2 bg-indigo-50 px-4 py-2 rounded-full border border-indigo-200">
+              <Link
+                href="/merchant/wallet"
+                className="flex items-center space-x-2 bg-indigo-50 px-4 py-2 rounded-full border border-indigo-200 hover:bg-indigo-100 transition-colors cursor-pointer"
+              >
                 <svg
                   className="h-5 w-5 text-indigo-600"
                   fill="none"
@@ -69,7 +72,7 @@ export default function Header() {
                 <span className="text-sm font-semibold text-indigo-900">
                   ${walletBalance.toFixed(2)}
                 </span>
-              </div>
+              </Link>
               <Link
                 href="/merchant/transactions"
                 className="flex items-center space-x-2 bg-white px-4 py-2 rounded-full border border-gray-300 hover:bg-gray-50 transition-colors text-sm font-medium text-gray-700"
