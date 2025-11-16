@@ -36,24 +36,24 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Check if it's a public route
+  // Check if it's a public route FIRST (before checking authentication)
   const isPublicRoute = publicRoutes.some(route => pathname === route || pathname.startsWith(route + '/'));
   const isPublicApiRoute = publicApiRoutes.some(route => pathname === route || pathname.startsWith(route + '/'));
 
-  // If it's a public route, allow access
+  // If it's a public route, allow access immediately
   if (isPublicRoute || isPublicApiRoute) {
     // Special handling for Stripe webhook
     if (pathname.startsWith('/api/webhooks/stripe')) {
-    return NextResponse.next({
-      request: {
-        ...request,
-      },
-    });
-  }
+      return NextResponse.next({
+        request: {
+          ...request,
+        },
+      });
+    }
     return NextResponse.next();
   }
 
-  // Check if it's a super admin route
+  // Check if it's a super admin route (but NOT the login page, which is already handled above)
   if (pathname.startsWith('/superadmin') || pathname.startsWith('/api/superadmin')) {
     const superAdmin = await verifySuperAdminTokenFromRequest(request);
     

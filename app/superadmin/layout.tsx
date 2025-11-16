@@ -16,8 +16,14 @@ export default function SuperAdminLayout({
   const [authenticated, setAuthenticated] = useState(false)
 
   useEffect(() => {
+    // Don't check auth on login page - just render children directly
+    if (pathname === '/superadmin/login') {
+      setLoading(false)
+      setAuthenticated(false)
+      return
+    }
     checkAuth()
-  }, [])
+  }, [pathname])
 
   const checkAuth = async () => {
     try {
@@ -39,6 +45,11 @@ export default function SuperAdminLayout({
     router.push('/superadmin/login')
   }
 
+  // Don't show sidebar or auth check on login page - render children directly
+  if (pathname === '/superadmin/login') {
+    return <>{children}</>
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -49,11 +60,6 @@ export default function SuperAdminLayout({
 
   if (!authenticated) {
     return null
-  }
-
-  // Don't show sidebar on login page
-  if (pathname === '/superadmin/login') {
-    return <>{children}</>
   }
 
   return (
