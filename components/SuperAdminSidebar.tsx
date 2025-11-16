@@ -182,10 +182,10 @@ export default function SuperAdminSidebar({ onLogout }: Props) {
               <Link
                 key={item.name}
                 href={item.href}
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-colors relative ${
+                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all relative ${
                   isActive
                     ? 'bg-gray-100 text-gray-900 font-medium'
-                    : 'text-gray-700 hover:bg-gray-50'
+                    : 'text-gray-700 hover:bg-gray-50 active:scale-[0.98]'
                 }`}
               >
                 <span className={isActive ? 'text-gray-900' : 'text-gray-500'}>
@@ -226,10 +226,10 @@ export default function SuperAdminSidebar({ onLogout }: Props) {
                   <Link
                     key={item.name}
                     href={item.href}
-                    className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-colors ${
+                    className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${
                       isActive
                         ? 'bg-gray-100 text-gray-900 font-medium'
-                        : 'text-gray-700 hover:bg-gray-50'
+                        : 'text-gray-700 hover:bg-gray-50 active:scale-[0.98]'
                     }`}
                   >
                     <span className={isActive ? 'text-gray-900' : 'text-gray-500'}>

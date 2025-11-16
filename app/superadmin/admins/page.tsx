@@ -20,6 +20,7 @@ export default function AdminsPage() {
   const [authenticated, setAuthenticated] = useState(false)
   const [currentAdminId, setCurrentAdminId] = useState<number | null>(null)
   const [deletingId, setDeletingId] = useState<number | null>(null)
+  const [navigating, setNavigating] = useState(false)
 
   useEffect(() => {
     checkAuth()
@@ -40,9 +41,11 @@ export default function AdminsPage() {
         setCurrentAdminId(data.superAdmin?.id || null)
         setAuthenticated(true)
       } else {
+        setNavigating(true)
         router.push('/superadmin/login')
       }
     } catch (error) {
+      setNavigating(true)
       router.push('/superadmin/login')
     } finally {
       setLoading(false)
@@ -139,10 +142,21 @@ export default function AdminsPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <button
-                onClick={() => router.push('/superadmin')}
-                className="px-4 py-2 text-gray-600 hover:text-gray-900"
+                onClick={() => {
+                  setNavigating(true)
+                  router.push('/superadmin')
+                }}
+                disabled={navigating}
+                className="px-4 py-2 text-gray-600 hover:text-gray-900 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                ← Back to Dashboard
+                {navigating ? (
+                  <span className="flex items-center gap-2">
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-600"></div>
+                    Loading...
+                  </span>
+                ) : (
+                  '← Back to Dashboard'
+                )}
               </button>
               <h1 className="text-2xl font-bold text-gray-900">Super Admins</h1>
             </div>
