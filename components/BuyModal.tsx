@@ -54,7 +54,6 @@ const CheckoutForm = ({
 
       if (paymentIntent && paymentIntent.status === 'succeeded') {
         // Payment succeeded - handle gracefully without page reload
-        setPaymentStatus('success')
         // Trigger wallet balance refresh in header
         window.dispatchEvent(new CustomEvent('refreshWalletBalance'))
         onSuccess()
@@ -167,7 +166,7 @@ export default function BuyModal({
   const [stripePromise, setStripePromise] = useState<Promise<any> | null>(null)
 
   useEffect(() => {
-    getStripeClient().then(setStripePromise).catch(console.error)
+    setStripePromise(getStripeClient())
   }, [])
   
   useEffect(() => {

@@ -44,8 +44,8 @@ export async function POST(request: Request) {
     // Send welcome email (non-blocking)
     try {
       const emailHtml = getWelcomeEmailTemplate({
-        name: merchant.name,
-        email: merchant.email,
+        merchantName: merchant.name,
+        merchantEmail: merchant.email,
       })
 
       await sendEmail({

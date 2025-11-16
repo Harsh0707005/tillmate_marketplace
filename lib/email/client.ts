@@ -62,7 +62,7 @@ export function clearTransporterCache(): void {
  */
 function formatRecipients(
   recipients: string | string[] | { email: string; name?: string }[]
-): string | { address: string; name?: string }[] {
+): string | { address: string; name: string }[] {
   if (typeof recipients === 'string') {
     return recipients
   }
@@ -70,10 +70,13 @@ function formatRecipients(
   if (Array.isArray(recipients)) {
     // Check if it's an array of EmailRecipient objects
     if (recipients.length > 0 && typeof recipients[0] === 'object' && 'email' in recipients[0]) {
-      return recipients.map((r) => ({
-        address: (r as { email: string; name?: string }).email,
-        name: (r as { email: string; name?: string }).name,
-      }))
+      return recipients.map((r) => {
+        const recipient = r as { email: string; name?: string }
+        return {
+          address: recipient.email,
+          name: recipient.name || '',
+        }
+      })
     }
     // Otherwise, it's an array of strings
     return recipients.join(', ')

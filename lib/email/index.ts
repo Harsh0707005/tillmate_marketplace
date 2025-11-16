@@ -12,7 +12,13 @@ export { sendEmail, sendEmailOrThrow, clearTransporterCache } from './client'
 export {
   getOrderNotificationHTML,
   getOrderNotificationText,
+  getGiftCardEmailTemplate,
+  getTopupEmailTemplate,
+  getWelcomeEmailTemplate,
   type OrderNotificationTemplateData,
+  type GiftCardEmailTemplateData,
+  type TopupEmailTemplateData,
+  type WelcomeEmailTemplateData,
 } from './templates'
 
 // Types

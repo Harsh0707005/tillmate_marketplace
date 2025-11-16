@@ -100,7 +100,7 @@ export default function MerchantWalletPage() {
   const [stripePromise, setStripePromise] = useState<Promise<any> | null>(null)
 
   useEffect(() => {
-    getStripeClient().then(setStripePromise).catch(console.error)
+    setStripePromise(getStripeClient())
   }, [])
 
   useEffect(() => {

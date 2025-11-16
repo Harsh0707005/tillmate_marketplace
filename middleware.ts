@@ -47,7 +47,6 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next({
       request: {
         ...request,
-        body: request.body,
       },
     });
   }
