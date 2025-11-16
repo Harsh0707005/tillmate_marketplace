@@ -45,14 +45,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { name, image, description, categoryId, subcategoryId } =
+    const { name, image, description, price, categoryId, subcategoryId } =
       await request.json()
 
-    if (!name || !image || !description || !categoryId || !subcategoryId) {
+    if (!name || !image || !description || price === undefined || !categoryId || !subcategoryId) {
       return NextResponse.json(
         {
           error:
-            'Name, image, description, categoryId, and subcategoryId are required',
+            'Name, image, description, price, categoryId, and subcategoryId are required',
         },
         { status: 400 }
       )
@@ -89,6 +89,7 @@ export async function POST(request: Request) {
         name,
         image,
         description,
+        price: parseFloat(price) || 0,
         categoryId: parseInt(categoryId),
         subcategoryId: parseInt(subcategoryId),
       },

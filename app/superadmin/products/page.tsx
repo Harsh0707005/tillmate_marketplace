@@ -20,6 +20,7 @@ interface Product {
   name: string
   image: string
   description: string
+  price?: number
   categoryId: number
   subcategoryId: number
   category: Category
@@ -40,6 +41,7 @@ export default function ProductsPage() {
     name: '',
     image: '',
     description: '',
+    price: '',
     categoryId: '',
     subcategoryId: '',
   })
@@ -116,6 +118,7 @@ export default function ProductsPage() {
       name: '',
       image: '',
       description: '',
+      price: '',
       categoryId: '',
       subcategoryId: '',
     })
@@ -128,6 +131,7 @@ export default function ProductsPage() {
       name: product.name,
       image: product.image,
       description: product.description,
+      price: (product.price || 0).toString(),
       categoryId: product.categoryId.toString(),
       subcategoryId: product.subcategoryId.toString(),
     })
@@ -170,6 +174,7 @@ export default function ProductsPage() {
           name: formData.name,
           image: formData.image,
           description: formData.description,
+          price: parseFloat(formData.price) || 0,
           categoryId: parseInt(formData.categoryId),
           subcategoryId: parseInt(formData.subcategoryId),
         }),
@@ -236,6 +241,9 @@ export default function ProductsPage() {
                   Subcategory
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Price
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Description
                 </th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -266,6 +274,11 @@ export default function ProductsPage() {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm text-gray-500">
                       {product.subcategory.name}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm font-medium text-gray-900">
+                      ${(product.price || 0).toFixed(2)}
                     </div>
                   </td>
                   <td className="px-6 py-4">
@@ -333,6 +346,23 @@ export default function ProductsPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, image: e.target.value })
                   }
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Price *
+                </label>
+                <input
+                  type="number"
+                  required
+                  min="0"
+                  step="0.01"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                  value={formData.price}
+                  onChange={(e) =>
+                    setFormData({ ...formData, price: e.target.value })
+                  }
+                  placeholder="0.00"
                 />
               </div>
               <div>

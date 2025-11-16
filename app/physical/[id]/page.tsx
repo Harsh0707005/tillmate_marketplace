@@ -10,6 +10,7 @@ interface Product {
   name: string
   image: string
   description: string
+  price?: number
   category: {
     id: number
     name: string
@@ -28,6 +29,9 @@ export default function ProductDetailPage() {
   const [product, setProduct] = useState<Product | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [quantity, setQuantity] = useState(1)
+  const [ordering, setOrdering] = useState(false)
+  const [orderSuccess, setOrderSuccess] = useState(false)
 
   useEffect(() => {
     if (params.id) {
@@ -53,6 +57,37 @@ export default function ProductDetailPage() {
       setError('Failed to load product')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handlePlaceOrder = async () => {
+    if (!product || !product.price) {
+      alert('This product does not have a price set. Please contact support.')
+      return
+    }
+
+    try {
+      setOrdering(true)
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          productId: product.id,
+          quantity: quantity,
+        }),
+      })
+
+      if (res.ok) {
+        setOrderSuccess(true)
+      } else {
+        const data = await res.json()
+        alert(data.error || 'Failed to place order')
+      }
+    } catch (error) {
+      console.error('Failed to place order:', error)
+      alert('Failed to place order. Please try again.')
+    } finally {
+      setOrdering(false)
     }
   }
 
@@ -153,9 +188,16 @@ export default function ProductDetailPage() {
               </div>
 
               {/* Product Name */}
-              <h1 className="text-4xl font-bold text-gray-900 mb-4">
+              <h1 className="text-4xl font-bold text-gray-900 mb-2">
                 {product.name}
               </h1>
+
+              {/* Price */}
+              <div className="mb-6">
+                <p className="text-3xl font-bold text-indigo-600">
+                  ${(product.price || 0).toFixed(2)}
+                </p>
+              </div>
 
               {/* Description */}
               <div className="mb-6">
@@ -183,18 +225,80 @@ export default function ProductDetailPage() {
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="mt-6 flex gap-4">
-                <Link
-                  href="/physical"
-                  className="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium text-center"
-                >
-                  Back to Products
-                </Link>
-                <button className="flex-1 px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium">
-                  Contact Seller
-                </button>
-              </div>
+              {/* Order Section */}
+              {orderSuccess ? (
+                <div className="mt-6 p-4 bg-green-50 border border-green-200 rounded-lg">
+                  <p className="text-green-800 font-medium mb-2">
+                    ✓ Order placed successfully!
+                  </p>
+                  <p className="text-sm text-green-700">
+                    Your order has been submitted and will be processed soon.
+                  </p>
+                  <button
+                    onClick={() => {
+                      setOrderSuccess(false)
+                      setQuantity(1)
+                    }}
+                    className="mt-3 text-sm text-green-700 hover:text-green-900 underline"
+                  >
+                    Place another order
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-6 space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Quantity
+                    </label>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                        className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                      >
+                        -
+                      </button>
+                      <input
+                        type="number"
+                        min="1"
+                        value={quantity}
+                        onChange={(e) =>
+                          setQuantity(Math.max(1, parseInt(e.target.value) || 1))
+                        }
+                        className="w-20 px-3 py-2 border border-gray-300 rounded-lg text-center focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setQuantity(quantity + 1)}
+                        className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                      >
+                        +
+                      </button>
+                      <div className="ml-auto">
+                        <p className="text-sm text-gray-600">Total:</p>
+                        <p className="text-xl font-bold text-indigo-600">
+                          ${((product.price || 0) * quantity).toFixed(2)}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex gap-4">
+                    <Link
+                      href="/physical"
+                      className="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium text-center"
+                    >
+                      Back to Products
+                    </Link>
+                    <button
+                      onClick={handlePlaceOrder}
+                      disabled={ordering}
+                      className="flex-1 px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {ordering ? 'Placing Order...' : 'Place Order'}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

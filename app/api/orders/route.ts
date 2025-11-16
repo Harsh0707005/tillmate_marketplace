@@ -1,37 +1,101 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
+import { getMerchantFromRequest } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 
-export async function GET(req: NextRequest) {
+// GET all orders for the merchant
+export async function GET() {
   try {
-    const url = new URL(req.url)
-    const paymentIntent = url.searchParams.get('payment_intent') || url.searchParams.get('id')
-    if (!paymentIntent) return NextResponse.json({ error: 'Missing payment_intent' }, { status: 400 })
+    const merchant = await getMerchantFromRequest()
+    
+    if (!merchant) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
 
-    const order = await (prisma as any).giftCardOrder.findUnique({ where: { id: paymentIntent } })
-    if (!order) return NextResponse.json({ status: 'not_found' }, { status: 404 })
-
-    // Extract useful details from response JSON
-    const response = order.response || {}
-    const payload = response?.payLoad || response?.fetched?.payLoad || {}
-
-    const details = payload.giftCardDetail || payload || {}
-    const product = payload.product || {}
-
-    return NextResponse.json({
-      status: order.status,
-      amount: order.amount,
-      currency: order.currency,
-      skuId: order.skuId,
-      transactionId: payload.transactionId || null,
-      productName: product.productName || null,
-      cardNumber: details.cardNumber || null,
-      pin: details.pin || (payload.pins?.[0]?.pinNumber ?? null),
-      expirationDate: details.expirationDate || null,
-      certificateLink: details.certificateLink || null,
-      raw: response,
+    const orders = await prisma.order.findMany({
+      where: { merchantId: merchant.merchantId },
+      include: {
+        product: {
+          include: {
+            category: true,
+            subcategory: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
     })
-  } catch (e: any) {
-    console.error('Orders GET failed', e)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+
+    return NextResponse.json({ orders })
+  } catch (error) {
+    console.error('Get orders error:', error)
+    return NextResponse.json(
+      { error: 'Failed to fetch orders' },
+      { status: 500 }
+    )
+  }
+}
+
+// POST create new order
+export async function POST(request: Request) {
+  try {
+    const merchant = await getMerchantFromRequest()
+    
+    if (!merchant) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const { productId, quantity } = await request.json()
+
+    if (!productId || !quantity || quantity < 1) {
+      return NextResponse.json(
+        { error: 'Product ID and valid quantity are required' },
+        { status: 400 }
+      )
+    }
+
+    // Get product to calculate total price
+    const product = await prisma.product.findUnique({
+      where: { id: parseInt(productId) },
+    })
+
+    if (!product) {
+      return NextResponse.json({ error: 'Product not found' }, { status: 404 })
+    }
+
+    const productPrice = product.price || 0
+    if (productPrice === 0) {
+      return NextResponse.json(
+        { error: 'Product price is not set. Please contact support.' },
+        { status: 400 }
+      )
+    }
+
+    const totalPrice = productPrice * parseInt(quantity)
+
+    // Create order
+    const order = await prisma.order.create({
+      data: {
+        productId: parseInt(productId),
+        merchantId: merchant.merchantId,
+        quantity: parseInt(quantity),
+        totalPrice,
+        status: 'PENDING',
+      },
+      include: {
+        product: {
+          include: {
+            category: true,
+            subcategory: true,
+          },
+        },
+      },
+    })
+
+    return NextResponse.json({ order }, { status: 201 })
+  } catch (error: any) {
+    console.error('Create order error:', error)
+    return NextResponse.json(
+      { error: 'Failed to create order' },
+      { status: 500 }
+    )
   }
 }

@@ -48,12 +48,12 @@ export async function PUT(
     }
 
     const id = parseInt(params.id)
-    const { name, image, description, categoryId, subcategoryId } =
+    const { name, image, description, price, categoryId, subcategoryId } =
       await request.json()
 
-    if (!name || !image || !description) {
+    if (!name || !image || !description || price === undefined) {
       return NextResponse.json(
-        { error: 'Name, image, and description are required' },
+        { error: 'Name, image, description, and price are required' },
         { status: 400 }
       )
     }
@@ -62,6 +62,7 @@ export async function PUT(
       name,
       image,
       description,
+      price: parseFloat(price) || 0,
     }
 
     if (categoryId && subcategoryId) {

@@ -7,6 +7,7 @@ interface Product {
   name: string
   image: string
   description: string
+  price?: number
   category: {
     id: number
     name: string
@@ -45,6 +46,9 @@ export default function ProductCard({ product }: Props) {
         <h3 className="text-lg font-semibold text-gray-900 mb-2 line-clamp-2">
           {product.name}
         </h3>
+        <p className="text-xl font-bold text-indigo-600 mb-2">
+          ${(product.price || 0).toFixed(2)}
+        </p>
         <p className="text-sm text-gray-600 mb-4 line-clamp-3 flex-1">
           {product.description}
         </p>
