@@ -106,6 +106,7 @@ interface Props {
 export default function SuperAdminSidebar({ onLogout }: Props) {
   const pathname = usePathname()
   const [isConfigsOpen, setIsConfigsOpen] = useState(false)
+  const [unreadOrdersCount, setUnreadOrdersCount] = useState(0)
 
   // Auto-expand configs if current page is a config page
   useEffect(() => {
@@ -116,6 +117,35 @@ export default function SuperAdminSidebar({ onLogout }: Props) {
       setIsConfigsOpen(true)
     }
   }, [pathname])
+
+  // Fetch unread orders count
+  useEffect(() => {
+    fetchUnreadCount()
+    // Poll every 30 seconds for updates
+    const interval = setInterval(fetchUnreadCount, 30000)
+    return () => clearInterval(interval)
+  }, [])
+
+  // Reset count when on orders page and mark as read
+  useEffect(() => {
+    if (pathname === '/superadmin/orders') {
+      setUnreadOrdersCount(0)
+      // Mark orders as read when viewing the page
+      fetch('/api/superadmin/orders/mark-read', { method: 'POST' }).catch(console.error)
+    }
+  }, [pathname])
+
+  const fetchUnreadCount = async () => {
+    try {
+      const res = await fetch('/api/superadmin/orders/unread-count')
+      if (res.ok) {
+        const data = await res.json()
+        setUnreadOrdersCount(data.unreadCount || 0)
+      }
+    } catch (error) {
+      console.error('Failed to fetch unread orders count:', error)
+    }
+  }
 
   return (
     <div className="fixed left-0 top-0 h-screen w-64 bg-white border-r border-gray-200 flex flex-col z-50">
@@ -129,11 +159,12 @@ export default function SuperAdminSidebar({ onLogout }: Props) {
         <div className="space-y-1">
           {mainNavigation.map((item) => {
             const isActive = pathname === item.href || (item.href !== '/superadmin' && pathname?.startsWith(item.href))
+            const showBadge = item.href === '/superadmin/orders' && unreadOrdersCount > 0
             return (
               <Link
                 key={item.name}
                 href={item.href}
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-colors ${
+                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-colors relative ${
                   isActive
                     ? 'bg-gray-100 text-gray-900 font-medium'
                     : 'text-gray-700 hover:bg-gray-50'
@@ -142,7 +173,12 @@ export default function SuperAdminSidebar({ onLogout }: Props) {
                 <span className={isActive ? 'text-gray-900' : 'text-gray-500'}>
                   {item.icon}
                 </span>
-                <span>{item.name}</span>
+                <span className="flex-1">{item.name}</span>
+                {showBadge && (
+                  <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
+                    {unreadOrdersCount > 99 ? '99+' : unreadOrdersCount}
+                  </span>
+                )}
               </Link>
             )
           })}

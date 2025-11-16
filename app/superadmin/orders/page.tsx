@@ -50,6 +50,37 @@ export default function OrdersPage() {
     fetchOrders()
   }, [statusFilter])
 
+  useEffect(() => {
+    // Mark orders as read when component mounts (when page is viewed)
+    markOrdersAsRead()
+  }, [])
+
+  const markOrdersAsRead = async () => {
+    try {
+      // Check if this is first time viewing orders (check localStorage)
+      const hasMarkedAllBefore = localStorage.getItem('orders_marked_all_read')
+      
+      if (!hasMarkedAllBefore) {
+        // First time - mark ALL existing orders as read
+        await fetch('/api/superadmin/orders/mark-read', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ markAll: true }),
+        })
+        localStorage.setItem('orders_marked_all_read', 'true')
+      } else {
+        // Subsequent visits - only mark unread orders as read
+        await fetch('/api/superadmin/orders/mark-read', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ markAll: false }),
+        })
+      }
+    } catch (error) {
+      console.error('Failed to mark orders as read:', error)
+    }
+  }
+
   const checkAuth = async () => {
     try {
       const res = await fetch('/api/superadmin/me')
