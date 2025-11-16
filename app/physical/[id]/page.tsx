@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Header from '@/components/Header'
 import { Elements, useStripe, useElements, PaymentElement } from '@stripe/react-stripe-js'
-import { getStripe } from '@/lib/stripe'
+import { getStripeClient } from '@/lib/stripe'
 import UnavailableMessage from '@/components/UnavailableMessage'
 import LoadingSpinner from '@/components/LoadingSpinner'
 
@@ -125,7 +125,11 @@ export default function ProductDetailPage() {
   const [showConfirmModal, setShowConfirmModal] = useState(false)
   const [physicalEnabled, setPhysicalEnabled] = useState(true)
   const [checkingVisibility, setCheckingVisibility] = useState(true)
-  const stripePromise = getStripe()
+  const [stripePromise, setStripePromise] = useState<Promise<any> | null>(null)
+
+  useEffect(() => {
+    getStripeClient().then(setStripePromise).catch(console.error)
+  }, [])
 
   useEffect(() => {
     checkVisibility()

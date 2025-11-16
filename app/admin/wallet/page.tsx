@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Header from '@/components/Header'
 import { Elements, useStripe, useElements, PaymentElement } from '@stripe/react-stripe-js'
-import { getStripe } from '@/lib/stripe'
+import { getStripeClient } from '@/lib/stripe'
 
 // Checkout Form Component for embedded payment
 const TopUpCheckoutForm = ({
@@ -93,7 +93,11 @@ export default function MerchantWalletPage() {
   const [transactions, setTransactions] = useState<any[]>([])
   const [clientSecret, setClientSecret] = useState<string | null>(null)
   const [showPaymentForm, setShowPaymentForm] = useState(false)
-  const stripePromise = getStripe()
+  const [stripePromise, setStripePromise] = useState<Promise<any> | null>(null)
+
+  useEffect(() => {
+    getStripeClient().then(setStripePromise).catch(console.error)
+  }, [])
 
   useEffect(() => {
     fetchMerchant()

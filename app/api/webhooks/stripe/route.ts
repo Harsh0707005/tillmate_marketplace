@@ -1,11 +1,8 @@
 import { NextResponse } from 'next/server';
 import { headers } from 'next/headers';
-import { getStripeServer } from '@/lib/stripe';
+import { getStripeServer, getStripeWebhookSecret } from '@/lib/stripe';
 import { prisma } from '@/lib/prisma';
 import { placeGiftCardOrder, fetchGiftCardByTransactionId } from '@/lib/valuetopup';
-
-// This is your Stripe webhook secret for verifying the webhook signature
-const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || '';
 
 // Helper to read the raw body as text
 async function getRawBody(readable: any): Promise<Buffer> {
@@ -18,8 +15,10 @@ async function getRawBody(readable: any): Promise<Buffer> {
 
 export async function POST(req: Request) {
   try {
+    const webhookSecret = await getStripeWebhookSecret();
+    
     if (!webhookSecret) {
-      throw new Error('STRIPE_WEBHOOK_SECRET is not set');
+      throw new Error('Stripe webhook secret is not configured');
     }
 
     // Get the raw body as text
@@ -30,7 +29,7 @@ export async function POST(req: Request) {
       return new NextResponse('No signature', { status: 400 });
     }
 
-    const stripe = getStripeServer();
+    const stripe = await getStripeServer();
     let event;
 
     try {

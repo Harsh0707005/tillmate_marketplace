@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     }
 
     // Check with Stripe to verify payment status
-    const stripe = getStripeServer()
+    const stripe = await getStripeServer()
     let paymentIntent
     try {
       paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId)

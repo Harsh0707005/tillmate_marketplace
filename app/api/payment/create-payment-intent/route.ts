@@ -14,7 +14,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const stripe = getStripeServer();
+    const stripe = await getStripeServer();
     
     // Create a PaymentIntent with the order amount and currency
     const paymentIntent = await stripe.paymentIntents.create({

@@ -1,21 +1,69 @@
 import { loadStripe, Stripe } from '@stripe/stripe-js';
+import { getStripeConfig } from './stripe-config';
 
 let stripePromise: Promise<Stripe | null>;
+let cachedPublishableKey: string | null = null;
 
-export const getStripe = () => {
-  if (!stripePromise) {
-    if (!process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) {
-      throw new Error('Missing NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY');
+// Server-side: Get Stripe instance using database config
+export const getStripe = async () => {
+  try {
+    const config = await getStripeConfig();
+    
+    // Only recreate promise if key changed
+    if (!stripePromise || cachedPublishableKey !== config.publishableKey) {
+      cachedPublishableKey = config.publishableKey;
+      stripePromise = loadStripe(config.publishableKey);
     }
-    stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY);
+    return stripePromise;
+  } catch (error) {
+    console.error('Error getting Stripe config:', error);
+    throw new Error('Stripe configuration is not set up. Please contact the administrator.');
   }
-  return stripePromise;
 };
 
-export const getStripeServer = () => {
-  if (!process.env.STRIPE_SECRET_KEY) {
-    throw new Error('Missing STRIPE_SECRET_KEY');
+// Client-side: Get Stripe instance by fetching publishable key from API
+export const getStripeClient = async () => {
+  try {
+    const res = await fetch('/api/stripe/publishable-key');
+    if (!res.ok) {
+      throw new Error('Failed to fetch Stripe publishable key');
+    }
+    const data = await res.json();
+    const publishableKey = data.publishableKey;
+    
+    if (!publishableKey) {
+      throw new Error('Stripe publishable key not available');
+    }
+    
+    // Only recreate promise if key changed
+    if (!stripePromise || cachedPublishableKey !== publishableKey) {
+      cachedPublishableKey = publishableKey;
+      stripePromise = loadStripe(publishableKey);
   }
-  const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
-  return stripe;
+  return stripePromise;
+  } catch (error) {
+    console.error('Error getting Stripe client:', error);
+    throw new Error('Stripe configuration is not set up. Please contact the administrator.');
+  }
+};
+
+export const getStripeServer = async () => {
+  try {
+    const config = await getStripeConfig();
+    const stripe = require('stripe')(config.secretKey);
+    return stripe;
+  } catch (error) {
+    console.error('Error getting Stripe config:', error);
+    throw new Error('Stripe configuration is not set up. Please contact the administrator.');
+  }
+};
+
+export const getStripeWebhookSecret = async () => {
+  try {
+    const config = await getStripeConfig();
+    return config.webhookSecret;
+  } catch (error) {
+    console.error('Error getting Stripe config:', error);
+    throw new Error('Stripe configuration is not set up. Please contact the administrator.');
+  }
 };

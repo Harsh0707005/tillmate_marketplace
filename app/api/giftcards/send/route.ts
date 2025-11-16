@@ -95,9 +95,9 @@ export async function POST(request: Request) {
         correlationId,
         transactionCurrencyCode: 'USD',
         recipient: recipientEmail,
-          firstName: recipientName.split(' ')[0] || recipientName,
-          lastName: recipientName.split(' ').slice(1).join(' ') || '',
-        })
+        firstName: recipientName.split(' ')[0] || recipientName,
+        lastName: recipientName.split(' ').slice(1).join(' ') || '',
+      })
       } catch (ppnError: any) {
         // Check if it's a PPN config error
         if (ppnError.message && ppnError.message.includes('PPN configuration')) {

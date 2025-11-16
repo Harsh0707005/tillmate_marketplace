@@ -22,7 +22,7 @@ export async function POST(request: Request) {
       )
     }
 
-    const stripe = getStripeServer()
+    const stripe = await getStripeServer()
 
     // Create Stripe Checkout Session
     const session = await stripe.checkout.sessions.create({

@@ -34,10 +34,10 @@ export async function GET(_req: NextRequest) {
       // Clear cache if PPN config is missing
       countriesCache = null
       if (ppnError.message && ppnError.message.includes('PPN configuration')) {
-        return NextResponse.json(
+      return NextResponse.json(
           { responseCode: 'ERROR', responseMessage: 'We cannot display this at the moment, please try again later.', payLoad: [] },
           { status: 503 }
-        )
+      )
       }
       throw ppnError
     }

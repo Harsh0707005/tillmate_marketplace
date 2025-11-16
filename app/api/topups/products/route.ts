@@ -34,10 +34,10 @@ export async function GET() {
       // Clear cache if PPN config is missing
       global.__TOPUP_PRODUCTS_CACHE__ = undefined
       if (ppnError.message && ppnError.message.includes('PPN configuration')) {
-        return NextResponse.json(
+      return NextResponse.json(
           { responseCode: 'ERROR', responseMessage: 'We cannot display this at the moment, please try again later.', payLoad: [] },
           { status: 503 }
-        )
+      )
       }
       throw ppnError
     }

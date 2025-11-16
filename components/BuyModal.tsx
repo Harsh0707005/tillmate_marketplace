@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { GiftCard } from '../lib/types/giftcard';
 import { Elements, useStripe, useElements, PaymentElement } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
-import { getStripe } from '@/lib/stripe';
+import { getStripeClient } from '@/lib/stripe';
 
 // Stripe Elements Wrapper
 const CheckoutForm = ({
@@ -164,7 +164,11 @@ export default function BuyModal({
     }
   };
 
-  const stripePromise = getStripe();
+  const [stripePromise, setStripePromise] = useState<Promise<any> | null>(null)
+
+  useEffect(() => {
+    getStripeClient().then(setStripePromise).catch(console.error)
+  }, [])
   
   useEffect(() => {
     if (!card) return;
