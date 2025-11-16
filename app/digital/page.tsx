@@ -418,6 +418,25 @@ export default function DigitalPage() {
           />
         ) : activeTab === 'gift-cards' && giftCardsEnabled ? (
           <>
+            {/* Search and Country Filter */}
+            <div className="mb-6 flex flex-col md:flex-row md:items-center md:space-x-4 gap-3">
+              <div className="flex-1">
+                <SearchBar
+                  value={query}
+                  onChange={setQuery}
+                  placeholder="Search gift cards..."
+                />
+              </div>
+              <div className="w-full md:w-64">
+                <CountryDropdown
+                  countries={countries}
+                  selectedCountry={country}
+                  onSelect={setCountry}
+                  loading={countriesLoading}
+                />
+              </div>
+            </div>
+
             {/* Results area - smoothly transitions without page reload */}
             <div className="mt-6 transition-opacity duration-200" style={{ opacity: searchLoading ? 0.5 : 1 }}>
               {searchLoading && giftCards.length === 0 ? (
