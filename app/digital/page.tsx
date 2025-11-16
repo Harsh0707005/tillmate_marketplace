@@ -8,6 +8,7 @@ import SearchBar from '../../components/SearchBar'
 import SendModal from '../../components/SendModal'
 import Header from '../../components/Header'
 import TopupsTab from '../../components/TopupsTab'
+import CountryDropdown from '../../components/CountryDropdown'
 
 type TabType = 'gift-cards' | 'topups'
 
@@ -325,53 +326,12 @@ export default function DigitalPage() {
               <div className="flex-1">
                 <SearchBar value={query} onChange={setQuery} placeholder="Search gift cards..." />
               </div>
-              <div className="w-full md:w-64">
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <svg
-                      className="h-5 w-5 text-gray-400"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 002 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                  </div>
-                  <select
-                    value={country}
-                    onChange={(e) => setCountry(e.target.value)}
-                    className="w-full pl-12 pr-10 py-3 text-gray-900 bg-white border-2 border-gray-200 rounded-full shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 appearance-none cursor-pointer text-sm font-medium"
-                    disabled={countriesLoading}
-                  >
-                    <option value="">All Countries</option>
-                    {countries.map((c) => (
-                      <option key={c.countryCode} value={c.countryCode}>
-                        {c.countryName || c.countryCode}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
-                    <svg
-                      className="h-5 w-5 text-gray-400"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M19 9l-7 7-7-7"
-                      />
-                    </svg>
-                  </div>
-                </div>
-              </div>
+              <CountryDropdown
+                countries={countries}
+                selectedCountry={country}
+                onSelect={setCountry}
+                loading={countriesLoading}
+              />
             </div>
 
             {/* Results area - smoothly transitions without page reload */}

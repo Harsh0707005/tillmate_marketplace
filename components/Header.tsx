@@ -28,7 +28,25 @@ export default function Header() {
   return (
     <header className="w-full border-b bg-white">
       <div className="container flex items-center justify-between py-4">
-        <Link href="/" className="text-xl font-semibold">Tillmate Marketplace</Link>
+        <div className="flex items-center gap-6">
+          <Link href="/" className="text-xl font-semibold">Tillmate Marketplace</Link>
+          {walletBalance !== null && (
+            <nav className="hidden md:flex items-center gap-4">
+              <Link
+                href="/digital"
+                className="text-sm font-medium text-gray-700 hover:text-indigo-600 transition-colors"
+              >
+                Digital
+              </Link>
+              <Link
+                href="/physical"
+                className="text-sm font-medium text-gray-700 hover:text-indigo-600 transition-colors"
+              >
+                Physical Items
+              </Link>
+            </nav>
+          )}
+        </div>
         <nav className="flex items-center gap-4">
           {loading ? (
             <div className="h-5 w-20 bg-gray-200 rounded animate-pulse"></div>

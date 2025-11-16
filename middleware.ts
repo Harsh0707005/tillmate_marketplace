@@ -19,6 +19,8 @@ const publicApiRoutes = [
   '/api/admin/register',
   '/api/superadmin/login',
   '/api/webhooks/stripe',
+  '/api/products',
+  '/api/categories/public',
 ];
 
 // This function can be marked `async` if using `await` inside
