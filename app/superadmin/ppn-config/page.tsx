@@ -252,9 +252,7 @@ export default function PPNConfigPage() {
 
             <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
               <p className="text-sm text-blue-800">
-                <strong>Note:</strong> The password field is optional when updating. 
-                If left blank, the existing password will be preserved. 
-                Environment changes will immediately switch the API base URL for all requests.
+                <strong>Note:</strong>If left blank, the existing password will be preserved.
               </p>
             </div>
           </div>

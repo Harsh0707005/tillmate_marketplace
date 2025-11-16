@@ -394,9 +394,7 @@ export default function StripeConfigPage() {
 
             <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
               <p className="text-sm text-blue-800">
-                <strong>Note:</strong> Secret keys and webhook secrets are optional when updating - leave blank to keep existing values. 
-                Environment changes will immediately switch the Stripe keys used for all payment operations.
-                The webhook secret can be found in your Stripe Dashboard under Developers → Webhooks.
+                <strong>Note:</strong>Leave blank to keep existing values.
               </p>
             </div>
           </div>

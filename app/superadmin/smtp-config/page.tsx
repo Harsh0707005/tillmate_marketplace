@@ -279,8 +279,7 @@ export default function SMTPConfigPage() {
 
             <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
               <p className="text-sm text-blue-800">
-                <strong>Note:</strong> The SMTP App Password field is optional when updating - leave blank to keep existing value.
-                For Gmail, you'll need to generate an App Password from your Google Account settings.
+                <strong>Note:</strong> Leave app password blank to keep existing value.
               </p>
             </div>
           </div>
