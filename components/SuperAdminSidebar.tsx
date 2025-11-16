@@ -118,8 +118,8 @@ export default function SuperAdminSidebar({ onLogout }: Props) {
   }, [pathname])
 
   return (
-    <div className="w-64 bg-white border-r border-gray-200 min-h-screen flex flex-col">
-      <div className="p-6 border-b border-gray-200">
+    <div className="fixed left-0 top-0 h-screen w-64 bg-white border-r border-gray-200 flex flex-col z-50">
+      <div className="p-6 border-b border-gray-200 flex-shrink-0">
         <h1 className="text-xl font-bold text-gray-900">Super Admin</h1>
         <p className="text-sm text-gray-500 mt-1">Dashboard</p>
       </div>
@@ -190,7 +190,7 @@ export default function SuperAdminSidebar({ onLogout }: Props) {
         </div>
       </nav>
 
-      <div className="p-4 border-t border-gray-200">
+      <div className="p-4 border-t border-gray-200 flex-shrink-0">
         <button
           onClick={onLogout}
           className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"

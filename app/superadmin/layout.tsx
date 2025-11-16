@@ -59,7 +59,7 @@ export default function SuperAdminLayout({
   return (
     <div className="min-h-screen bg-gray-50 flex">
       <SuperAdminSidebar onLogout={handleLogout} />
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-hidden ml-64">
         {children}
       </div>
     </div>
