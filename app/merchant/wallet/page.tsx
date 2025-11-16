@@ -93,7 +93,10 @@ export default function MerchantWalletPage() {
   const [topupLoading, setTopupLoading] = useState(false)
   const [transactions, setTransactions] = useState<any[]>([])
   const [clientSecret, setClientSecret] = useState<string | null>(null)
+  const [paymentIntentId, setPaymentIntentId] = useState<string | null>(null)
   const [showPaymentForm, setShowPaymentForm] = useState(false)
+  const [paymentStatus, setPaymentStatus] = useState<'idle' | 'processing' | 'pending' | 'success' | 'failed'>('idle')
+  const [paymentError, setPaymentError] = useState<string | null>(null)
   const stripePromise = getStripe()
 
   useEffect(() => {
@@ -148,7 +151,10 @@ export default function MerchantWalletPage() {
       if (res.ok) {
         const data = await res.json()
         setClientSecret(data.clientSecret)
+        setPaymentIntentId(data.paymentIntentId || null)
         setShowPaymentForm(true)
+        setPaymentStatus('idle')
+        setPaymentError(null)
       } else {
         const error = await res.json()
         alert(error.error || 'Failed to initialize payment')
@@ -161,14 +167,149 @@ export default function MerchantWalletPage() {
     }
   }
 
-  const handlePaymentSuccess = () => {
-    alert('Wallet top-up successful!')
-    setShowPaymentForm(false)
-    setClientSecret(null)
-    setTopupAmount('100')
-    // Refresh merchant and transactions
-    fetchMerchant()
-    fetchTransactions()
+  const checkPaymentStatus = async (intentId: string, retries = 0, initialWalletBalance?: number) => {
+    const maxRetries = 10 // Check for up to 30 seconds (3s * 10)
+    const delay = 3000 // 3 seconds between checks
+
+    try {
+      // Get current wallet balance to compare
+      const merchantRes = await fetch('/api/merchant/me')
+      const merchantData = merchantRes.ok ? await merchantRes.json() : null
+      const currentWalletBalance = merchantData?.merchant?.wallet || 0
+
+      // If this is the first check, store initial balance
+      if (retries === 0 && initialWalletBalance === undefined) {
+        initialWalletBalance = currentWalletBalance
+      }
+
+      const res = await fetch('/api/wallet/topup/check-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paymentIntentId: intentId }),
+      })
+
+      if (res.ok) {
+        const data = await res.json()
+        
+        // Only show success if:
+        // 1. Status is SUCCESS AND
+        // 2. Wallet balance actually increased (webhook processed it)
+        const walletUpdated = data.walletBalance !== undefined && 
+          (data.walletBalance > (initialWalletBalance || 0) || 
+           currentWalletBalance > (initialWalletBalance || 0))
+
+        if (data.status === 'SUCCESS' && walletUpdated) {
+          // Webhook was received and wallet was updated
+          setPaymentStatus('success')
+          setPaymentError(null)
+          // Refresh merchant and transactions
+          fetchMerchant()
+          fetchTransactions()
+          // Close form after a delay
+          setTimeout(() => {
+            setShowPaymentForm(false)
+            setClientSecret(null)
+            setPaymentIntentId(null)
+            setTopupAmount('100')
+            setPaymentStatus('idle')
+          }, 2000)
+          return
+        } else if (data.status === 'PENDING_WEBHOOK') {
+          // Payment succeeded but webhook hasn't been received yet
+          if (retries < maxRetries) {
+            setPaymentStatus('pending')
+            setTimeout(() => checkPaymentStatus(intentId, retries + 1, initialWalletBalance), delay)
+            return
+          } else {
+            // Timeout - webhook not received
+            setPaymentStatus('failed')
+            setPaymentError(
+              'Payment was successful but webhook confirmation was not received. ' +
+              'Your wallet will be updated once the webhook is processed. ' +
+              'If this issue persists, please contact support with payment ID: ' + intentId
+            )
+            return
+          }
+        } else if (data.status === 'SUCCESS' && !walletUpdated) {
+          // Transaction marked as success but wallet not updated - this shouldn't happen
+          if (retries < maxRetries) {
+            setPaymentStatus('pending')
+            setTimeout(() => checkPaymentStatus(intentId, retries + 1, initialWalletBalance), delay)
+            return
+          } else {
+            setPaymentStatus('failed')
+            setPaymentError(
+              'Payment was successful but wallet was not updated. ' +
+              'Please contact support with your payment ID: ' + intentId
+            )
+            return
+          }
+        } else if (data.status === 'FAILED') {
+          setPaymentStatus('failed')
+          setPaymentError('Payment failed. Please try again.')
+          return
+        } else if (data.status === 'PENDING' && retries < maxRetries) {
+          // Still pending, check again
+          setPaymentStatus('pending')
+          setTimeout(() => checkPaymentStatus(intentId, retries + 1, initialWalletBalance), delay)
+          return
+        } else if (retries >= maxRetries) {
+          // Timeout - webhook didn't arrive
+          setPaymentStatus('failed')
+          setPaymentError(
+            'Payment was successful but confirmation is delayed. ' +
+            'Your wallet will be updated shortly. If the issue persists, please contact support.'
+          )
+        }
+      } else {
+        if (retries < maxRetries) {
+          setTimeout(() => checkPaymentStatus(intentId, retries + 1, initialWalletBalance), delay)
+        } else {
+          setPaymentStatus('failed')
+          setPaymentError('Unable to verify payment status. Please contact support.')
+        }
+      }
+    } catch (error) {
+      console.error('Error checking payment status:', error)
+      if (retries < maxRetries) {
+        setTimeout(() => checkPaymentStatus(intentId, retries + 1, initialWalletBalance), delay)
+      } else {
+        setPaymentStatus('failed')
+        setPaymentError('Unable to verify payment status. Please contact support.')
+      }
+    }
+  }
+
+  const handlePaymentSuccess = async () => {
+    setPaymentStatus('processing')
+    setPaymentError(null)
+    
+    // Get initial wallet balance before checking status
+    let initialBalance: number | undefined
+    try {
+      const merchantRes = await fetch('/api/merchant/me')
+      if (merchantRes.ok) {
+        const merchantData = await merchantRes.json()
+        initialBalance = merchantData?.merchant?.wallet || 0
+      }
+    } catch (error) {
+      console.error('Failed to get initial wallet balance:', error)
+    }
+    
+    // Start checking payment status
+    if (paymentIntentId) {
+      checkPaymentStatus(paymentIntentId, 0, initialBalance)
+    } else {
+      // Fallback: just refresh and show success message
+      setTimeout(() => {
+        fetchMerchant()
+        fetchTransactions()
+        setShowPaymentForm(false)
+        setClientSecret(null)
+        setTopupAmount('100')
+        setPaymentStatus('idle')
+      }, 2000)
+    }
   }
 
   const handleLogout = async () => {
@@ -279,12 +420,63 @@ export default function MerchantWalletPage() {
                     appearance: { theme: 'stripe' },
                   }}
                 >
-                  <TopUpCheckoutForm
-                    amount={parseFloat(topupAmount)}
-                    onSuccess={handlePaymentSuccess}
-                    onError={(msg) => console.error(msg)}
-                    clientSecret={clientSecret}
-                  />
+                  {paymentStatus === 'processing' || paymentStatus === 'pending' ? (
+                    <div className="text-center py-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto mb-4"></div>
+                      <p className="text-gray-600">
+                        {paymentStatus === 'processing' 
+                          ? 'Processing payment...' 
+                          : 'Waiting for payment confirmation...'}
+                      </p>
+                      <p className="text-sm text-gray-500 mt-2">
+                        This may take a few moments
+                      </p>
+                    </div>
+                  ) : paymentStatus === 'success' ? (
+                    <div className="text-center py-8">
+                      <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                        </svg>
+                      </div>
+                      <p className="text-lg font-semibold text-green-600">Payment Successful!</p>
+                      <p className="text-sm text-gray-600 mt-2">Your wallet has been updated</p>
+                    </div>
+                  ) : paymentStatus === 'failed' ? (
+                    <div className="text-center py-8">
+                      <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                      </div>
+                      <p className="text-lg font-semibold text-red-600">Payment Issue</p>
+                      {paymentError && (
+                        <p className="text-sm text-gray-600 mt-2 max-w-md mx-auto">{paymentError}</p>
+                      )}
+                      <button
+                        onClick={() => {
+                          setShowPaymentForm(false)
+                          setClientSecret(null)
+                          setPaymentIntentId(null)
+                          setPaymentStatus('idle')
+                          setPaymentError(null)
+                        }}
+                        className="mt-4 px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700"
+                      >
+                        Try Again
+                      </button>
+                    </div>
+                  ) : (
+                    <TopUpCheckoutForm
+                      amount={parseFloat(topupAmount)}
+                      onSuccess={handlePaymentSuccess}
+                      onError={(msg) => {
+                        setPaymentError(msg)
+                        setPaymentStatus('failed')
+                      }}
+                      clientSecret={clientSecret}
+                    />
+                  )}
                 </Elements>
               )}
             </div>

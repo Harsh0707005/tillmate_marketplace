@@ -100,34 +100,65 @@ export async function POST(req: Request) {
             try {
               const merchantId = parseInt(paymentIntent.metadata.merchantId);
 
-              // Update merchant wallet
-              await (prisma as any).merchant.update({
-                where: { id: merchantId },
-                data: {
-                  wallet: {
-                    increment: amount,
-                  },
-                },
-              });
-
-              // Create transaction record
-              await (prisma as any).transaction.create({
-                data: {
+              // Check if transaction already exists (created when payment intent was created)
+              const existingTransaction = await (prisma as any).transaction.findFirst({
+                where: {
                   merchantId,
-                  amount,
-                  type: 'WALLET_TOPUP',
-                  direction: 'CREDIT',
-                  status: 'SUCCESS',
                   externalTransactionId: paymentIntentId,
-                  correlationId: paymentIntentId,
-                  metadata: {
-                    stripePaymentIntentId: paymentIntentId,
-                    paymentMethod: paymentIntent.payment_method_types?.[0] || 'unknown',
-                  },
+                  type: 'WALLET_TOPUP',
                 },
               });
 
-              console.log(`Wallet top-up successful: Merchant ${merchantId} +$${amount}`);
+              // Only update wallet if transaction doesn't exist or is still pending
+              if (!existingTransaction || existingTransaction.status === 'PENDING') {
+                // Update merchant wallet
+                await (prisma as any).merchant.update({
+                  where: { id: merchantId },
+                  data: {
+                    wallet: {
+                      increment: amount,
+                    },
+                  },
+                });
+
+                if (existingTransaction) {
+                  // Update existing transaction
+                  await (prisma as any).transaction.update({
+                    where: { id: existingTransaction.id },
+                    data: {
+                      status: 'SUCCESS',
+                      metadata: {
+                        ...(existingTransaction.metadata as any || {}),
+                        stripePaymentIntentId: paymentIntentId,
+                        paymentMethod: paymentIntent.payment_method_types?.[0] || 'unknown',
+                        webhookProcessedAt: new Date().toISOString(),
+                      },
+                    },
+                  });
+                } else {
+                  // Create new transaction record (fallback if somehow missing)
+                  await (prisma as any).transaction.create({
+                    data: {
+                      merchantId,
+                      amount,
+                      type: 'WALLET_TOPUP',
+                      direction: 'CREDIT',
+                      status: 'SUCCESS',
+                      externalTransactionId: paymentIntentId,
+                      correlationId: paymentIntentId,
+                      metadata: {
+                        stripePaymentIntentId: paymentIntentId,
+                        paymentMethod: paymentIntent.payment_method_types?.[0] || 'unknown',
+                        webhookProcessedAt: new Date().toISOString(),
+                      },
+                    },
+                  });
+                }
+
+                console.log(`Wallet top-up successful: Merchant ${merchantId} +$${amount}`);
+              } else {
+                console.log(`Wallet top-up already processed for transaction ${existingTransaction.id}`);
+              }
             } catch (e: any) {
               console.error('Wallet top-up error:', e);
             }
