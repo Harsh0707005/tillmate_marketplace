@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import CustomSelect from '@/components/CustomSelect'
 
 interface Order {
   id: number
@@ -153,17 +154,18 @@ export default function OrdersPage() {
             <h1 className="text-2xl font-bold text-gray-900">Orders</h1>
           </div>
           <div className="flex items-center gap-4">
-            <select
+            <CustomSelect
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            >
-              <option value="">All Statuses</option>
-              <option value="PENDING">Pending</option>
-              <option value="IN_TRANSIT">In Transit</option>
-              <option value="DELIVERED">Delivered</option>
-              <option value="CANCELLED">Cancelled</option>
-            </select>
+              onChange={setStatusFilter}
+              options={[
+                { value: '', label: 'All Statuses' },
+                { value: 'PENDING', label: 'Pending' },
+                { value: 'IN_TRANSIT', label: 'In Transit' },
+                { value: 'DELIVERED', label: 'Delivered' },
+                { value: 'CANCELLED', label: 'Cancelled' },
+              ]}
+              placeholder="All Statuses"
+            />
           </div>
         </div>
       </div>
@@ -275,19 +277,18 @@ export default function OrdersPage() {
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Status *
                 </label>
-                <select
-                  required
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                <CustomSelect
                   value={statusForm.status}
-                  onChange={(e) =>
-                    setStatusForm({ ...statusForm, status: e.target.value })
-                  }
-                >
-                  <option value="PENDING">Pending</option>
-                  <option value="IN_TRANSIT">In Transit</option>
-                  <option value="DELIVERED">Delivered</option>
-                  <option value="CANCELLED">Cancelled</option>
-                </select>
+                  onChange={(value) => setStatusForm({ ...statusForm, status: value })}
+                  options={[
+                    { value: 'PENDING', label: 'Pending' },
+                    { value: 'IN_TRANSIT', label: 'In Transit' },
+                    { value: 'DELIVERED', label: 'Delivered' },
+                    { value: 'CANCELLED', label: 'Cancelled' },
+                  ]}
+                  placeholder="Select status"
+                  className="w-full"
+                />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">

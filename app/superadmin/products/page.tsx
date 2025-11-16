@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import CustomSelect from '@/components/CustomSelect'
 
 interface Category {
   id: number
@@ -383,46 +384,32 @@ export default function ProductsPage() {
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Category *
                 </label>
-                <select
-                  required
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                <CustomSelect
                   value={formData.categoryId}
-                  onChange={(e) =>
-                    setFormData({ ...formData, categoryId: e.target.value })
-                  }
-                >
-                  <option value="">Select a category</option>
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => setFormData({ ...formData, categoryId: value, subcategoryId: '' })}
+                  options={[
+                    { value: '', label: 'Select a category' },
+                    ...categories.map((cat) => ({ value: String(cat.id), label: cat.name })),
+                  ]}
+                  placeholder="Select a category"
+                  className="w-full"
+                />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Subcategory *
                 </label>
-                <select
-                  required
-                  disabled={!formData.categoryId}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 disabled:bg-gray-100"
+                <CustomSelect
                   value={formData.subcategoryId}
-                  onChange={(e) =>
-                    setFormData({ ...formData, subcategoryId: e.target.value })
-                  }
-                >
-                  <option value="">
-                    {formData.categoryId
-                      ? 'Select a subcategory'
-                      : 'Select a category first'}
-                  </option>
-                  {subcategories.map((subcat) => (
-                    <option key={subcat.id} value={subcat.id}>
-                      {subcat.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => setFormData({ ...formData, subcategoryId: value })}
+                  disabled={!formData.categoryId}
+                  options={[
+                    { value: '', label: formData.categoryId ? 'Select a subcategory' : 'Select a category first' },
+                    ...subcategories.map((subcat) => ({ value: String(subcat.id), label: subcat.name })),
+                  ]}
+                  placeholder={formData.categoryId ? 'Select a subcategory' : 'Select a category first'}
+                  className="w-full"
+                />
               </div>
               <div className="flex justify-end gap-2">
                 <button
