@@ -508,35 +508,51 @@ export default function MerchantWalletPage() {
                       <td className="py-2">
                         <span
                           className={`px-2 py-1 rounded text-xs ${
-                            tx.type === 'Top-Up'
+                            tx.type === 'WALLET_TOPUP'
                               ? 'bg-green-100 text-green-800'
-                              : 'bg-blue-100 text-blue-800'
+                              : tx.type === 'GIFT_CARD'
+                              ? 'bg-blue-100 text-blue-800'
+                              : 'bg-purple-100 text-purple-800'
                           }`}
                         >
-                          {tx.type}
+                          {tx.type === 'WALLET_TOPUP'
+                            ? 'Wallet Top-Up'
+                            : tx.type === 'GIFT_CARD'
+                            ? 'Gift Card'
+                            : tx.type === 'MOBILE_TOPUP'
+                            ? 'Mobile Topup'
+                            : tx.type}
                         </span>
                       </td>
                       <td className="py-2 text-sm">
-                        {tx.type === 'Send' ? (
+                        {tx.productName ? (
                           <>
-                            <div>{tx.giftCardName}</div>
-                            <div className="text-gray-500 text-xs">
-                              To: {tx.recipient}
-                            </div>
+                            <div>{tx.productName}</div>
+                            {tx.recipientEmail && (
+                              <div className="text-gray-500 text-xs">
+                                To: {tx.recipientEmail}
+                              </div>
+                            )}
+                            {tx.recipientPhone && (
+                              <div className="text-gray-500 text-xs">
+                                Phone: {tx.recipientPhone}
+                              </div>
+                            )}
                           </>
                         ) : (
                           'Wallet Top-Up'
                         )}
                       </td>
-                      <td
-                        className={`py-2 text-right font-semibold ${
-                          tx.type === 'Top-Up'
-                            ? 'text-green-600'
-                            : 'text-red-600'
-                        }`}
-                      >
-                        {tx.type === 'Top-Up' ? '+' : '-'}$
-                        {tx.amount.toFixed(2)}
+                      <td className="py-2 text-right">
+                        {tx.direction === 'CREDIT' ? (
+                          <span className="font-semibold text-green-600">
+                            +${tx.amount.toFixed(2)}
+                          </span>
+                        ) : (
+                          <span className="font-semibold text-red-600">
+                            -${tx.amount.toFixed(2)}
+                          </span>
+                        )}
                       </td>
                     </tr>
                   ))}
