@@ -43,6 +43,12 @@ export default function Header() {
           {walletBalance !== null && (
             <nav className="hidden md:flex items-center gap-4">
               <Link
+                href="/merchant/wallet"
+                className="text-sm font-medium text-gray-700 hover:text-indigo-600 transition-colors"
+              >
+                Dashboard
+              </Link>
+              <Link
                 href="/digital"
                 className="text-sm font-medium text-gray-700 hover:text-indigo-600 transition-colors"
               >

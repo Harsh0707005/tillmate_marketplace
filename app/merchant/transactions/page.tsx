@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import Header from '@/components/Header'
 
 interface Transaction {
   id: number
@@ -105,17 +106,13 @@ export default function TransactionsPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      <Header />
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-6">
           <div className="flex items-center justify-between mb-4">
             <h1 className="text-3xl font-bold text-gray-900">Transaction History</h1>
-            <Link
-              href="/merchant/wallet"
-              className="text-indigo-600 hover:text-indigo-700 font-medium"
-            >
-              ← Back to Wallet
-            </Link>
+            
           </div>
           <p className="text-gray-600">
             View all your transactions including wallet top-ups, gift cards, and mobile topups

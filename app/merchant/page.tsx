@@ -1,6 +1,7 @@
 "use client"
 import React, { useEffect, useState } from 'react'
 import MerchantToggleRow from '@/components/MerchantToggleRow'
+import Header from '@/components/Header'
 
 export default function MerchantPage() {
   const [toggles, setToggles] = useState<any[]>([])
@@ -57,8 +58,10 @@ export default function MerchantPage() {
   useEffect(() => { loadSettings() }, [])
 
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold mb-4">Merchant - Feature Toggles</h1>
+    <div className="min-h-screen bg-gray-50">
+      <Header />
+      <div className="container mx-auto px-4 py-8">
+        <h1 className="text-2xl font-bold mb-4">Merchant - Feature Toggles</h1>
 
       <div className="mb-4 flex gap-2">
         <input className="input-field" placeholder="toggle_key" value={newKey} onChange={(e) => setNewKey(e.target.value)} />
@@ -96,6 +99,7 @@ export default function MerchantPage() {
             />
           </button>
         </div>
+      </div>
       </div>
     </div>
   )
