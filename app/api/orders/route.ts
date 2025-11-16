@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getMerchantFromRequest } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { sendOrderNotificationEmail } from '@/lib/email'
 
 // GET all orders for the merchant
 export async function GET() {
@@ -121,6 +122,12 @@ export async function POST(request: Request) {
               subcategory: true,
             },
           },
+          merchant: {
+            select: {
+              name: true,
+              email: true,
+            },
+          },
         },
       })
 
@@ -146,6 +153,13 @@ export async function POST(request: Request) {
       return newOrder
     })
 
+    // Send email notification to all super admins (non-blocking)
+    // Don't await - let it run in background so order creation isn't delayed
+    sendOrderNotificationToAdmins(order).catch((err) => {
+      console.error('Failed to send order notification email:', err)
+      // Don't fail the order creation if email fails
+    })
+
     return NextResponse.json({ order }, { status: 201 })
   } catch (error: any) {
     console.error('Create order error:', error)
@@ -153,5 +167,57 @@ export async function POST(request: Request) {
       { error: 'Failed to create order' },
       { status: 500 }
     )
+  }
+}
+
+// Helper function to send order notification to all super admins
+async function sendOrderNotificationToAdmins(order: any) {
+  try {
+    // Get all super admin emails
+    const superAdmins = await prisma.superAdmin.findMany({
+      select: { email: true },
+    })
+
+    if (superAdmins.length === 0) {
+      console.log('No super admins found to send notification')
+      return
+    }
+
+    // Check if merchant data is included in order
+    if (!order.merchant) {
+      console.error('Merchant data not found in order object')
+      return
+    }
+
+    const superAdminEmails = superAdmins.map((admin) => admin.email)
+    const orderDate = new Date(order.createdAt).toLocaleDateString('en-US', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+
+    // Send email to all super admins
+    await sendOrderNotificationEmail({
+      orderId: order.id,
+      merchantName: order.merchant.name,
+      merchantEmail: order.merchant.email,
+      productName: order.product.name,
+      quantity: order.quantity,
+      totalPrice: order.totalPrice,
+      orderDate,
+      superAdminEmails,
+    })
+      .then(() => {
+        console.log(`Order notification sent to ${superAdminEmails.length} super admin(s)`)
+      })
+      .catch((error) => {
+        console.error('Error sending order notification email:', error)
+        throw error
+      })
+  } catch (error) {
+    console.error('Failed to send order notification:', error)
+    // Don't throw - we don't want email failures to affect order creation
   }
 }
